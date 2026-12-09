@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-color-mode="auto" data-light-theme="light" data-dark-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1. Prerequisites · emu-scim-ad-sync</title>
+<meta name="description" content="Step-by-step guide to provisioning Active Directory users and groups into GitHub Enterprise Managed Users with emu-scim-ad-sync and AD FS.">
+<meta name="color-scheme" content="light dark">
+<script>(function(){var h=document.documentElement;h.classList.add('js');if(window.matchMedia&&matchMedia('(prefers-contrast: more)').matches){h.setAttribute('data-light-theme','light_high_contrast');h.setAttribute('data-dark-theme','dark_high_contrast');}})();</script>
+<link rel="stylesheet" href="assets/primer/radius.css">
+<link rel="stylesheet" href="assets/primer/primer.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="Header site-header">
+  <div class="Header-item site-menu-item">
+    <button type="button" class="Header-link site-menu-btn" aria-expanded="false" aria-controls="site-nav"><svg class="octicon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M1 2.75A.75.75 0 0 1 1.75 2h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 2.75Zm0 5A.75.75 0 0 1 1.75 7h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 7.75ZM1.75 12h12.5a.75.75 0 0 1 0 1.5H1.75a.75.75 0 0 1 0-1.5Z"></path></svg><span>Menu</span></button>
+  </div>
+  <div class="Header-item Header-item--full">
+    <a class="Header-link site-brand" href="index.html">emu-scim-ad-sync<span class="site-tagline"> · AD to GitHub EMU via SCIM</span></a>
+  </div>
+  <div class="Header-item mr-0">
+    <a class="Header-link site-repo" href="https://github.com/beardofedu/emu-scim-ad-sync"><svg class="octicon mr-2" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path></svg><span>GitHub repository</span></a>
+  </div>
+</header>
+<div class="site-layout">
+<nav id="site-nav" class="site-nav" aria-label="Guide">
+<ul role="list" class="SideNav">
+<li><a class="SideNav-item" href="index.html">Overview</a></li>
+</ul>
+<p id="nav-section-1" class="site-nav-heading">Setup guide</p>
+<ul role="list" class="SideNav" aria-labelledby="nav-section-1">
+<li><a class="SideNav-item" href="prerequisites.html" aria-current="page">1. Prerequisites</a></li>
+<li><a class="SideNav-item" href="github-setup.html">2. Prepare GitHub</a></li>
+<li><a class="SideNav-item" href="adfs.html">3. Configure AD FS</a></li>
+<li><a class="SideNav-item" href="install.html">4. Install the tool</a></li>
+<li><a class="SideNav-item" href="configure.html">5. Write the config</a></li>
+<li><a class="SideNav-item" href="first-sync.html">6. Test and first sync</a></li>
+<li><a class="SideNav-item" href="scheduling.html">7. Schedule or run as a service</a></li>
+<li><a class="SideNav-item" href="operations.html">8. Day-to-day operations</a></li>
+</ul>
+<p id="nav-section-2" class="site-nav-heading">Reference</p>
+<ul role="list" class="SideNav" aria-labelledby="nav-section-2">
+<li><a class="SideNav-item" href="reference.html">Configuration reference</a></li>
+<li><a class="SideNav-item" href="troubleshooting.html">Troubleshooting</a></li>
+</ul>
+</nav>
+<main id="main-content" class="site-main markdown-body" tabindex="-1">
+<h1>Step 1: Prerequisites</h1>
+<p class="lead">Collect access and make a few decisions before you change anything.</p>
+
+<h2>What you need</h2>
+<div class="table-wrap"><table>
+<tr><th scope="col">Item</th><th scope="col">Details</th><th scope="col">Who usually owns it</th></tr>
+<tr><td>A GitHub enterprise with <strong>Enterprise Managed Users</strong></td><td>On GitHub.com or GHE.com (data residency).</td><td>GitHub enterprise owner</td></tr>
+<tr><td>The enterprise <strong>setup user</strong> credentials</td><td>The <code>SHORTCODE_admin</code> account and its recovery codes. SCIM calls must be made as this user.</td><td>GitHub enterprise owner</td></tr>
+<tr><td>An <strong>AD service account</strong></td><td>Read-only access to users and groups in scope. No other rights are needed.</td><td>AD administrator</td></tr>
+<tr><td><strong>LDAPS</strong> access to a domain controller</td><td>TCP 636 (or 389 with StartTLS) from the host that runs the tool. You need the CA certificate if your DCs use an internal CA.</td><td>AD / network team</td></tr>
+<tr><td><strong>AD FS admin access</strong></td><td>To create a relying-party trust and claim rules.</td><td>Identity team</td></tr>
+<tr><td>A <strong>host to run the tool</strong></td><td>Linux or Windows with Python 3.10+, or any Docker or Kubernetes host. It needs outbound HTTPS to <code>api.github.com</code> (or <code>api.SUBDOMAIN.ghe.com</code>).</td><td>Platform team</td></tr>
+<tr><td>A <strong>secret store</strong></td><td>For the LDAP bind password and the GitHub token: a vault, Kubernetes Secret, or permission-restricted file.</td><td>Security team</td></tr>
+</table></div>
+
+<h2>Decisions to make now</h2>
+<h3>Who gets a GitHub account?</h3>
+<p>Create (or pick) an AD security group, for example <code>GitHub-Users</code>. Everyone in this group, including through nested groups, gets provisioned. Anyone removed from it gets suspended. Use the same group to control who can sign in through AD FS.</p>
+
+<h3>Which AD attribute becomes the GitHub username?</h3>
+<p>This value becomes the SCIM <code>userName</code>, and AD FS must send the <em>exact</em> same value as the SAML NameID.</p>
+<div class="table-wrap"><table>
+<tr><th scope="col">Option</th><th scope="col">Example value</th><th scope="col">When to choose it</th></tr>
+<tr><td><code>userPrincipalName</code> (default)</td><td><code>jdoe@corp.example.com</code></td><td>Recommended. It's unique across the forest and easy to emit from AD FS.</td></tr>
+<tr><td><code>sAMAccountName</code> + suffix</td><td><code>jdoe</code> + <code>@corp.example.com</code></td><td>When UPNs are messy or don't reflect real domains.</td></tr>
+<tr><td><code>mail</code></td><td><code>john.doe@example.com</code></td><td>Only if email is guaranteed unique and stable. Email changes cause account churn.</td></tr>
+</table></div>
+<p>GitHub turns the username into a handle such as <code>jdoe_SHORTCODE</code>. Usernames that differ only in their domain (<code>jdoe@corp…</code> and <code>jdoe@sub.corp…</code>) can collide. See <a href="https://docs.github.com/en/enterprise-cloud@latest/admin/managing-iam/iam-configuration-reference/username-considerations-for-external-authentication">Username considerations for external authentication</a>.</p>
+
+<h3>What happens when someone leaves?</h3>
+<div class="table-wrap"><table>
+<tr><th scope="col"><code>deprovision_mode</code></th><th scope="col">Effect</th><th scope="col">Reversible?</th></tr>
+<tr><td><code>suspend</code> (default)</td><td>Sets <code>active: false</code>. The user can't sign in, and their handle and email are obfuscated.</td><td>Yes. Re-adding them to scope reactivates the account.</td></tr>
+<tr><td><code>delete</code></td><td>Deletes the SCIM identity.</td><td><strong>No</strong></td></tr>
+<tr><td><code>none</code></td><td>Logs a warning only.</td><td>N/A</td></tr>
+</table></div>
+
+<h3>Do you want enterprise roles and team groups from AD?</h3>
+<p>Optionally, create AD groups such as <code>GitHub-Enterprise-Owners</code> and <code>GitHub-Billing-Managers</code>, and put the groups you want to map to GitHub teams in their own OU, such as <code>OU=GitHub Teams</code>.</p>
+
+<div class="markdown-alert markdown-alert-warning"><p class="markdown-alert-title"><svg class="octicon mr-2" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg><span class="sr-only">Warning: </span>Only one system can write to SCIM</p><p>If another IdP app or script already provisions this enterprise, turn it off first. GitHub expects a single provisioning source.</p></div>
+
+<h2>Checklist</h2>
+<ul role="list" class="checklist"><li><input type="checkbox" id="pre0"><label for="pre0">I have the setup user (<code>SHORTCODE_admin</code>) credentials and recovery codes.</label></li><li><input type="checkbox" id="pre1"><label for="pre1">An AD service account with read access exists.</label></li><li><input type="checkbox" id="pre2"><label for="pre2">The run host can reach a domain controller on LDAPS and can reach the GitHub API over HTTPS.</label></li><li><input type="checkbox" id="pre3"><label for="pre3">I've chosen the scoping AD group.</label></li><li><input type="checkbox" id="pre4"><label for="pre4">I've chosen the username attribute (UPN, sAMAccountName + suffix, or mail).</label></li><li><input type="checkbox" id="pre5"><label for="pre5">I've chosen a deprovisioning mode.</label></li><li><input type="checkbox" id="pre6"><label for="pre6">No other system writes to this enterprise's SCIM API.</label></li></ul>
+<nav class="site-pager" aria-label="Previous and next pages">
+<a class="site-pager-link" href="index.html" rel="prev"><span class="site-pager-dir">Previous</span> Overview</a>
+<a class="site-pager-link site-pager-next" href="github-setup.html" rel="next"><span class="site-pager-dir">Next</span> 2. Prepare GitHub</a>
+</nav>
+</main>
+</div>
+<footer class="site-footer"><p>Community project, not supported by GitHub. MIT licensed. <a href="https://github.com/beardofedu/emu-scim-ad-sync/issues">Report a problem with these docs</a>.</p></footer>
+<div id="copy-status" class="sr-only" role="status" aria-live="polite"></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

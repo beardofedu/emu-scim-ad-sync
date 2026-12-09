@@ -226,3 +226,6 @@ __marimo__/
 config.yaml
 plan.json
 status.json
+
+# The GitHub Pages guide lives in site/ (hand-written, not mkdocs output)
+!/site/

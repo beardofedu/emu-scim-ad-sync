@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-color-mode="auto" data-light-theme="light" data-dark-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6. Test and first sync · emu-scim-ad-sync</title>
+<meta name="description" content="Step-by-step guide to provisioning Active Directory users and groups into GitHub Enterprise Managed Users with emu-scim-ad-sync and AD FS.">
+<meta name="color-scheme" content="light dark">
+<script>(function(){var h=document.documentElement;h.classList.add('js');if(window.matchMedia&&matchMedia('(prefers-contrast: more)').matches){h.setAttribute('data-light-theme','light_high_contrast');h.setAttribute('data-dark-theme','dark_high_contrast');}})();</script>
+<link rel="stylesheet" href="assets/primer/radius.css">
+<link rel="stylesheet" href="assets/primer/primer.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="Header site-header">
+  <div class="Header-item site-menu-item">
+    <button type="button" class="Header-link site-menu-btn" aria-expanded="false" aria-controls="site-nav"><svg class="octicon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M1 2.75A.75.75 0 0 1 1.75 2h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 2.75Zm0 5A.75.75 0 0 1 1.75 7h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 7.75ZM1.75 12h12.5a.75.75 0 0 1 0 1.5H1.75a.75.75 0 0 1 0-1.5Z"></path></svg><span>Menu</span></button>
+  </div>
+  <div class="Header-item Header-item--full">
+    <a class="Header-link site-brand" href="index.html">emu-scim-ad-sync<span class="site-tagline"> · AD to GitHub EMU via SCIM</span></a>
+  </div>
+  <div class="Header-item mr-0">
+    <a class="Header-link site-repo" href="https://github.com/beardofedu/emu-scim-ad-sync"><svg class="octicon mr-2" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path></svg><span>GitHub repository</span></a>
+  </div>
+</header>
+<div class="site-layout">
+<nav id="site-nav" class="site-nav" aria-label="Guide">
+<ul role="list" class="SideNav">
+<li><a class="SideNav-item" href="index.html">Overview</a></li>
+</ul>
+<p id="nav-section-1" class="site-nav-heading">Setup guide</p>
+<ul role="list" class="SideNav" aria-labelledby="nav-section-1">
+<li><a class="SideNav-item" href="prerequisites.html">1. Prerequisites</a></li>
+<li><a class="SideNav-item" href="github-setup.html">2. Prepare GitHub</a></li>
+<li><a class="SideNav-item" href="adfs.html">3. Configure AD FS</a></li>
+<li><a class="SideNav-item" href="install.html">4. Install the tool</a></li>
+<li><a class="SideNav-item" href="configure.html">5. Write the config</a></li>
+<li><a class="SideNav-item" href="first-sync.html" aria-current="page">6. Test and first sync</a></li>
+<li><a class="SideNav-item" href="scheduling.html">7. Schedule or run as a service</a></li>
+<li><a class="SideNav-item" href="operations.html">8. Day-to-day operations</a></li>
+</ul>
+<p id="nav-section-2" class="site-nav-heading">Reference</p>
+<ul role="list" class="SideNav" aria-labelledby="nav-section-2">
+<li><a class="SideNav-item" href="reference.html">Configuration reference</a></li>
+<li><a class="SideNav-item" href="troubleshooting.html">Troubleshooting</a></li>
+</ul>
+</nav>
+<main id="main-content" class="site-main markdown-body" tabindex="-1">
+<h1>Step 6: Test and first sync</h1>
+<p class="lead">Check connectivity, review a dry-run plan, then apply. Use a small pilot group only in an empty test enterprise.</p>
+
+<div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Pilot safely</p><p>In an empty test enterprise, point <code>user_filter</code> at a small pilot group, then widen it after testing. In an enterprise with existing SCIM users, a narrow pilot filter can suspend or delete non-pilot users even if the safety limits do not trip. For a takeover, include all existing identities in scope, ensure their AD usernames match the existing SCIM identities, and review the full dry-run plan before applying. To avoid out-of-scope deprovisioning while assessing a takeover, set <code>deprovision_mode: none</code>; also review group membership changes, which this setting does not prevent.</p></div>
+
+<ol role="list" class="steps">
+<li><strong>Load secrets into your shell.</strong>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-15">Linux</span></div><pre data-label="code-label-15"><code>sudo -u scim -H bash
+set -a
+. /etc/emu-scim-ad-sync/env
+set +a
+cd /opt/emu-scim-ad-sync
+source .venv/bin/activate      # puts emu-scim-ad-sync on PATH for later pages
+CFG=/etc/emu-scim-ad-sync/config.yaml</code></pre></div>
+<p>On Windows, run PowerShell as the service account after setting its per-user secrets in Step 5:</p>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-42">PowerShell</span></div><pre data-label="code-label-42"><code>Set-Location C:\emu-scim-ad-sync
+$env:PATH = "C:\emu-scim-ad-sync\.venv\Scripts;$env:PATH"
+$env:LDAP_BIND_PASSWORD = [Environment]::GetEnvironmentVariable("LDAP_BIND_PASSWORD", "User")
+$env:GITHUB_SCIM_TOKEN = [Environment]::GetEnvironmentVariable("GITHUB_SCIM_TOKEN", "User")
+$CFG = "C:\emu-scim-ad-sync\config.yaml"</code></pre></div>
+<p>This adds the executable to <code>PATH</code> for the current PowerShell session, so the commands in later pages work there too.</p>
+<p>For Docker on Linux, load the same restricted env file into the host shell. The commands below pass these variables into the container; ensure the config and any CA file are in <code>/etc/emu-scim-ad-sync</code>. If <code>sync.status_file</code> is configured, set it to <code>/state/status.json</code> and add <code>-v emu-scim-state:/state</code> to each Docker run. Make the volume writable by container UID 10001; without a writable mount, status reporting will fail. See <a href="configure.html">Step 5</a> for the container status-file setting.</p>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-43">bash</span></div><pre data-label="code-label-43"><code>set -a
+. /etc/emu-scim-ad-sync/env
+set +a</code></pre></div>
+</li>
+<li><strong>Run the connectivity check.</strong>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-16">bash</span></div><pre data-label="code-label-16"><code>.venv/bin/emu-scim-ad-sync -c $CFG --log-format text check</code></pre></div>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-44">PowerShell</span></div><pre data-label="code-label-44"><code>.\.venv\Scripts\emu-scim-ad-sync -c $CFG --log-format text check</code></pre></div>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-45">Docker</span></div><pre data-label="code-label-45"><code>docker run --rm -v /etc/emu-scim-ad-sync:/config:ro \
+  -e LDAP_BIND_PASSWORD -e GITHUB_SCIM_TOKEN emu-scim-ad-sync:0.1.0 --log-format text check</code></pre></div>
+<p>Expected output:</p>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-17">output</span></div><pre data-label="code-label-17"><code>LDAP: OK (8 in-scope users)
+LDAP groups: OK (3 in-scope groups)
+GitHub SCIM: OK (0 provisioned users in enterprise my-enterprise)</code></pre></div>
+<p>If either line says <code>FAILED</code>, see <a href="troubleshooting.html">Troubleshooting</a>. If the user count is 0, your <code>user_filter</code> or <code>base_dn</code> is wrong.</p>
+</li>
+<li><strong>Do a dry run and save the plan.</strong>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-18">bash</span></div><pre data-label="code-label-18"><code>.venv/bin/emu-scim-ad-sync -c $CFG --log-format text sync --dry-run --plan-json plan.json</code></pre></div>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-46">PowerShell</span></div><pre data-label="code-label-46"><code>.\.venv\Scripts\emu-scim-ad-sync -c $CFG --log-format text sync --dry-run --plan-json plan.json</code></pre></div>
+<p>For Docker, save the printed plan on the host instead of writing to the read-only config mount:</p>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-47">Docker</span></div><pre data-label="code-label-47"><code>docker run --rm -v /etc/emu-scim-ad-sync:/config:ro \
+  -e LDAP_BIND_PASSWORD -e GITHUB_SCIM_TOKEN emu-scim-ad-sync:0.1.0 --log-format text sync --dry-run &gt; plan.txt</code></pre></div>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-19">output</span></div><pre data-label="code-label-19"><code>Plan: group_create=3, user_create=8
+  user  create     ana@corp.example.com
+  user  create     bo@corp.example.com
+  ...
+  group create     GH-Platform-Team (+5 members)</code></pre></div>
+<p>Review the plan carefully:</p>
+<ul>
+  <li>Do the usernames look exactly like what AD FS sends?</li>
+  <li>Are the right people in your <code>enterprise_owner</code> and <code>billing_manager</code> AD groups? Roles are applied from those groups.</li>
+  <li>Are there any unexpected <code>suspend</code> or <code>delete</code> lines?</li>
+</ul>
+</li>
+<li><strong>Apply.</strong>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-20">bash</span></div><pre data-label="code-label-20"><code>.venv/bin/emu-scim-ad-sync -c $CFG --log-format text sync
+echo &quot;exit code: $?&quot;</code></pre></div>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-48">PowerShell</span></div><pre data-label="code-label-48"><code>.\.venv\Scripts\emu-scim-ad-sync -c $CFG --log-format text sync
+Write-Host "exit code: $LASTEXITCODE"</code></pre></div>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-49">Docker</span></div><pre data-label="code-label-49"><code>docker run --rm -v /etc/emu-scim-ad-sync:/config:ro \
+  -e LDAP_BIND_PASSWORD -e GITHUB_SCIM_TOKEN emu-scim-ad-sync:0.1.0 --log-format text sync
+echo "exit code: $?"</code></pre></div>
+<p>Exit code <code>0</code> means every change succeeded. Code <code>1</code> means at least one change failed; check the log lines that say <code>user change failed</code> or <code>group change failed</code>.</p>
+</li>
+<li><strong>Confirm in GitHub.</strong> Go to <strong>Enterprise</strong> → <strong>People</strong>. The pilot users should be listed.</li>
+<li><strong>Test sign-in.</strong> Ask a pilot user to open <code>https://github.com/enterprises/ENTERPRISE/sso</code> in a private window and sign in through AD FS. They should land in GitHub as <code>handle_SHORTCODE</code>.</li>
+<li><strong>Verify idempotency.</strong> Run <code>sync --dry-run</code> again. It should print <code>Plan: no changes</code>.</li>
+<li><strong>Widen the scope.</strong> Change <code>user_filter</code> to the full group, run a dry run, review it, then apply. Large first runs are paced at about 900 users per hour, so 5,000 users take about 5.5 hours. Let the run finish before you schedule anything.</li>
+</ol>
+
+<h2>Checklist</h2>
+<ul role="list" class="checklist"><li><input type="checkbox" id="first0"><label for="first0"><code>check</code> reports OK for LDAP and SCIM.</label></li><li><input type="checkbox" id="first1"><label for="first1">I reviewed the dry-run plan.</label></li><li><input type="checkbox" id="first2"><label for="first2">Pilot users exist in GitHub.</label></li><li><input type="checkbox" id="first3"><label for="first3">A pilot user signed in successfully through AD FS.</label></li><li><input type="checkbox" id="first4"><label for="first4">A second dry run shows no changes.</label></li><li><input type="checkbox" id="first5"><label for="first5">Full-scope provisioning is complete.</label></li></ul>
+<nav class="site-pager" aria-label="Previous and next pages">
+<a class="site-pager-link" href="configure.html" rel="prev"><span class="site-pager-dir">Previous</span> 5. Write the config</a>
+<a class="site-pager-link site-pager-next" href="scheduling.html" rel="next"><span class="site-pager-dir">Next</span> 7. Schedule or run as a service</a>
+</nav>
+</main>
+</div>
+<footer class="site-footer"><p>Community project, not supported by GitHub. MIT licensed. <a href="https://github.com/beardofedu/emu-scim-ad-sync/issues">Report a problem with these docs</a>.</p></footer>
+<div id="copy-status" class="sr-only" role="status" aria-live="polite"></div>
+<script src="assets/site.js"></script>
+</body>
+</html>
