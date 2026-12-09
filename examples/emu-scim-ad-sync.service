@@ -1,0 +1,22 @@
+[Unit]
+Description=Sync Active Directory to GitHub EMU via SCIM
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=scim
+Group=scim
+# Contains LDAP_BIND_PASSWORD=... and GITHUB_SCIM_TOKEN=... (chmod 600)
+EnvironmentFile=/etc/emu-scim-ad-sync/env
+ExecStart=/opt/emu-scim-ad-sync/.venv/bin/emu-scim-ad-sync -c /etc/emu-scim-ad-sync/config.yaml serve
+Restart=on-failure
+RestartSec=60
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+StateDirectory=emu-scim-ad-sync
+
+[Install]
+WantedBy=multi-user.target

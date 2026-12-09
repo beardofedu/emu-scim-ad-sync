@@ -1,0 +1,80 @@
+# emu-scim-ad-sync example configuration.
+# Copy to config.yaml and adjust. Secrets are NOT stored here: the file only names the
+# environment variables that contain them (ldap.bind_password_env, github.token_env).
+# Any value can be overridden with EMU_SCIM__<SECTION>__<KEY>, e.g. EMU_SCIM__GITHUB__ENTERPRISE.
+
+ldap:
+  url: ldaps://dc01.corp.example.com:636
+  bind_dn: CN=svc-github-scim,OU=Service Accounts,DC=corp,DC=example,DC=com
+  bind_password_env: LDAP_BIND_PASSWORD
+  base_dn: DC=corp,DC=example,DC=com
+  # Scope provisioning to (nested) members of one AD group. This is the set of users that
+  # will exist in GitHub; anyone who leaves this scope is deprovisioned.
+  user_filter: >-
+    (&(objectCategory=person)(objectClass=user)
+    (memberOf:1.2.840.113556.1.4.1941:=CN=GitHub-Users,OU=Groups,DC=corp,DC=example,DC=com))
+  ca_cert_file: null          # PEM bundle for your internal CA, if not in the system store
+  validate_tls: true
+  start_tls: false            # set true only if url is ldap:// and you use StartTLS
+  page_size: 500
+  timeout: 30
+
+mapping:
+  # userName MUST equal the SAML NameID that AD FS sends to GitHub.
+  user_name: userPrincipalName
+  user_name_suffix: null      # e.g. "@corp.example.com" when using sAMAccountName
+  lowercase_user_name: false
+  external_id: objectGUID     # stable, immutable; objectSid or employeeID also work
+  given_name: givenName
+  family_name: sn
+  display_name: displayName
+  email: mail
+  treat_disabled_as_inactive: true   # AD-disabled accounts are suspended in GitHub
+
+roles:
+  default: user
+  nested_membership: true
+  # First matching group wins. Valid roles: user, guest_collaborator,
+  # enterprise_owner, billing_manager.
+  group_roles:
+    - group_dn: CN=GitHub-Enterprise-Owners,OU=Groups,DC=corp,DC=example,DC=com
+      role: enterprise_owner
+    - group_dn: CN=GitHub-Billing-Managers,OU=Groups,DC=corp,DC=example,DC=com
+      role: billing_manager
+    - group_dn: CN=GitHub-Guests,OU=Groups,DC=corp,DC=example,DC=com
+      role: guest_collaborator
+
+groups:
+  # Provision AD groups as SCIM groups so they can be connected to GitHub teams.
+  enabled: true
+  base_dn: OU=GitHub Teams,OU=Groups,DC=corp,DC=example,DC=com
+  filter: (objectClass=group)
+  display_name_attribute: cn
+  external_id: objectGUID
+  nested_membership: true
+  delete_unmanaged: false     # delete SCIM groups that are no longer in AD scope
+
+github:
+  enterprise: my-enterprise
+  # Use https://api.SUBDOMAIN.ghe.com for GitHub Enterprise Cloud with data residency.
+  base_url: https://api.github.com
+  token_env: GITHUB_SCIM_TOKEN   # setup user's PAT (classic) with scim:enterprise scope
+  api_version: null              # optional X-GitHub-Api-Version header
+  user_agent: emu-scim-ad-sync
+  timeout: 30
+  max_retries: 6
+  page_size: 100
+  max_user_provisions_per_hour: 900   # GitHub guidance: stay under ~1,000/hour
+  min_write_interval_seconds: 0.25
+
+sync:
+  deprovision_mode: suspend   # suspend (soft, reversible) | delete (hard, irreversible) | none
+  protected_user_names: []    # userNames this tool must never modify
+  max_deprovisions: 25        # safety guard per run
+  max_deprovision_percent: 10 # applied when >= 20 active SCIM users
+  interval_seconds: 3600      # service mode only
+  status_file: null           # e.g. /var/lib/emu-scim-ad-sync/status.json
+
+logging:
+  level: INFO
+  format: json                # json | text
