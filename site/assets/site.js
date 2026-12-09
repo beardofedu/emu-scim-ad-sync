@@ -9,8 +9,12 @@
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn btn-sm";
-    btn.innerHTML = 'Copy<span class="sr-only"> ' + (label ? label.textContent : "") + " code</span>";
-    btn._copyOriginal = btn.innerHTML;
+    btn.appendChild(document.createTextNode("Copy"));
+    var sr = document.createElement("span");
+    sr.className = "sr-only";
+    sr.textContent = " " + (label ? label.textContent : "") + " code";
+    btn.appendChild(sr);
+    btn._copyOriginal = "Copy";
     btn._copyTimer = null;
     btn.addEventListener("click", function () {
       navigator.clipboard.writeText(code.innerText).then(
@@ -29,7 +33,7 @@
       setTimeout(function () { status.textContent = spoken; }, 50);
     }
     btn._copyTimer = setTimeout(function () {
-      btn.innerHTML = btn._copyOriginal;
+      btn.firstChild.textContent = btn._copyOriginal;
       btn._copyTimer = null;
     }, 2000);
   }
