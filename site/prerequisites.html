@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1. Prerequisites · emu-scim-ad-sync</title>
+<meta name="description" content="Step-by-step guide to provisioning Active Directory users and groups into GitHub Enterprise Managed Users with emu-scim-ad-sync and AD FS.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Toggle navigation">☰</button>
+  <a class="brand" href="index.html">emu-scim-ad-sync <span>· AD → GitHub EMU via SCIM</span></a>
+  <span class="spacer"></span>
+  <a href="https://github.com/beardofedu/emu-scim-ad-sync">GitHub repository</a>
+</header>
+<div class="layout">
+<nav class="side" aria-label="Guide"><ol><li><a href="index.html">Overview</a></li><li class="label">Setup guide</li><li><a href="prerequisites.html" class="active" aria-current="page">1. Prerequisites</a></li><li><a href="github-setup.html">2. Prepare GitHub</a></li><li><a href="adfs.html">3. Configure AD FS</a></li><li><a href="install.html">4. Install the tool</a></li><li><a href="configure.html">5. Write the config</a></li><li><a href="first-sync.html">6. Test and first sync</a></li><li><a href="scheduling.html">7. Schedule or run as a service</a></li><li><a href="operations.html">8. Day-to-day operations</a></li><li class="label">Reference</li><li><a href="reference.html">Configuration reference</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ol></nav>
+<main>
+
+<h1>Step 1: Prerequisites</h1>
+<p class="lead">Collect access and make a few decisions before you change anything.</p>
+
+<h2>What you need</h2>
+<table>
+<tr><th>Item</th><th>Details</th><th>Who usually owns it</th></tr>
+<tr><td>A GitHub enterprise with <strong>Enterprise Managed Users</strong></td><td>On GitHub.com or GHE.com (data residency).</td><td>GitHub enterprise owner</td></tr>
+<tr><td>The enterprise <strong>setup user</strong> credentials</td><td>The <code>SHORTCODE_admin</code> account and its recovery codes. SCIM calls must be made as this user.</td><td>GitHub enterprise owner</td></tr>
+<tr><td>An <strong>AD service account</strong></td><td>Read-only access to users and groups in scope. No other rights are needed.</td><td>AD administrator</td></tr>
+<tr><td><strong>LDAPS</strong> access to a domain controller</td><td>TCP 636 (or 389 with StartTLS) from the host that runs the tool. You need the CA certificate if your DCs use an internal CA.</td><td>AD / network team</td></tr>
+<tr><td><strong>AD FS admin access</strong></td><td>To create a relying-party trust and claim rules.</td><td>Identity team</td></tr>
+<tr><td>A <strong>host to run the tool</strong></td><td>Linux or Windows with Python 3.10+, or any Docker or Kubernetes host. It needs outbound HTTPS to <code>api.github.com</code> (or <code>api.SUBDOMAIN.ghe.com</code>).</td><td>Platform team</td></tr>
+<tr><td>A <strong>secret store</strong></td><td>For the LDAP bind password and the GitHub token: a vault, Kubernetes Secret, or permission-restricted file.</td><td>Security team</td></tr>
+</table>
+
+<h2>Decisions to make now</h2>
+<h3>Who gets a GitHub account?</h3>
+<p>Create (or pick) an AD security group, for example <code>GitHub-Users</code>. Everyone in this group, including through nested groups, gets provisioned. Anyone removed from it gets suspended. Use the same group to control who can sign in through AD FS.</p>
+
+<h3>Which AD attribute becomes the GitHub username?</h3>
+<p>This value becomes the SCIM <code>userName</code>, and AD FS must send the <em>exact</em> same value as the SAML NameID.</p>
+<table>
+<tr><th>Option</th><th>Example value</th><th>When to choose it</th></tr>
+<tr><td><code>userPrincipalName</code> (default)</td><td><code>jdoe@corp.example.com</code></td><td>Recommended. It's unique across the forest and easy to emit from AD FS.</td></tr>
+<tr><td><code>sAMAccountName</code> + suffix</td><td><code>jdoe</code> + <code>@corp.example.com</code></td><td>When UPNs are messy or don't reflect real domains.</td></tr>
+<tr><td><code>mail</code></td><td><code>john.doe@example.com</code></td><td>Only if email is guaranteed unique and stable. Email changes cause account churn.</td></tr>
+</table>
+<p>GitHub turns the username into a handle such as <code>jdoe_SHORTCODE</code>. Usernames that differ only in their domain (<code>jdoe@corp…</code> and <code>jdoe@sub.corp…</code>) can collide. See <a href="https://docs.github.com/en/enterprise-cloud@latest/admin/managing-iam/iam-configuration-reference/username-considerations-for-external-authentication">Username considerations for external authentication</a>.</p>
+
+<h3>What happens when someone leaves?</h3>
+<table>
+<tr><th><code>deprovision_mode</code></th><th>Effect</th><th>Reversible?</th></tr>
+<tr><td><code>suspend</code> (default)</td><td>Sets <code>active: false</code>. The user can't sign in, and their handle and email are obfuscated.</td><td>Yes. Re-adding them to scope reactivates the account.</td></tr>
+<tr><td><code>delete</code></td><td>Deletes the SCIM identity.</td><td><strong>No</strong></td></tr>
+<tr><td><code>none</code></td><td>Logs a warning only.</td><td>N/A</td></tr>
+</table>
+
+<h3>Do you want enterprise roles and team groups from AD?</h3>
+<p>Optionally, create AD groups such as <code>GitHub-Enterprise-Owners</code> and <code>GitHub-Billing-Managers</code>, and put the groups you want to map to GitHub teams in their own OU, such as <code>OU=GitHub Teams</code>.</p>
+
+<div class="callout warn"><strong class="t">Only one system can write to SCIM</strong><p>If another IdP app or script already provisions this enterprise, turn it off first. GitHub expects a single provisioning source.</p></div>
+
+<h2>Checklist</h2>
+<ul class="checklist"><li><input type="checkbox" id="pre0"><label for="pre0">I have the setup user (<code>SHORTCODE_admin</code>) credentials and recovery codes.</label></li><li><input type="checkbox" id="pre1"><label for="pre1">An AD service account with read access exists.</label></li><li><input type="checkbox" id="pre2"><label for="pre2">The run host can reach a domain controller on LDAPS and can reach the GitHub API over HTTPS.</label></li><li><input type="checkbox" id="pre3"><label for="pre3">I've chosen the scoping AD group.</label></li><li><input type="checkbox" id="pre4"><label for="pre4">I've chosen the username attribute (UPN, sAMAccountName + suffix, or mail).</label></li><li><input type="checkbox" id="pre5"><label for="pre5">I've chosen a deprovisioning mode.</label></li><li><input type="checkbox" id="pre6"><label for="pre6">No other system writes to this enterprise's SCIM API.</label></li></ul>
+
+<div class="pager"><a href="index.html"><small>Previous</small>Overview</a><a href="github-setup.html"><small>Next</small>2. Prepare GitHub</a></div>
+<footer>Community project, not supported by GitHub. MIT licensed. <a href="https://github.com/beardofedu/emu-scim-ad-sync/issues">Report a problem with these docs</a>.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. Configure AD FS · emu-scim-ad-sync</title>
+<meta name="description" content="Step-by-step guide to provisioning Active Directory users and groups into GitHub Enterprise Managed Users with emu-scim-ad-sync and AD FS.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Toggle navigation">☰</button>
+  <a class="brand" href="index.html">emu-scim-ad-sync <span>· AD → GitHub EMU via SCIM</span></a>
+  <span class="spacer"></span>
+  <a href="https://github.com/beardofedu/emu-scim-ad-sync">GitHub repository</a>
+</header>
+<div class="layout">
+<nav class="side" aria-label="Guide"><ol><li><a href="index.html">Overview</a></li><li class="label">Setup guide</li><li><a href="prerequisites.html">1. Prerequisites</a></li><li><a href="github-setup.html">2. Prepare GitHub</a></li><li><a href="adfs.html" class="active" aria-current="page">3. Configure AD FS</a></li><li><a href="install.html">4. Install the tool</a></li><li><a href="configure.html">5. Write the config</a></li><li><a href="first-sync.html">6. Test and first sync</a></li><li><a href="scheduling.html">7. Schedule or run as a service</a></li><li><a href="operations.html">8. Day-to-day operations</a></li><li class="label">Reference</li><li><a href="reference.html">Configuration reference</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ol></nav>
+<main>
+
+<h1>Step 3: Configure AD FS</h1>
+<p class="lead">Create a relying-party trust for GitHub and make AD FS send a NameID that equals the username the tool provisions.</p>
+
+<div class="callout warn"><strong class="t">The one rule that matters</strong><p><strong>SAML <code>NameID</code> == SCIM <code>userName</code></strong>. Whatever you set as <code>mapping.user_name</code> in <a href="configure.html">Step 5</a> (plus any suffix or lowercasing) must produce exactly the value AD FS sends.</p></div>
+
+<p>In the commands below, replace <code>ENTERPRISE</code> with your enterprise slug. For GHE.com, use <code>https://SUBDOMAIN.ghe.com/enterprises/SUBDOMAIN</code> in place of <code>https://github.com/enterprises/ENTERPRISE</code>.</p>
+
+<h2>Create the relying-party trust</h2>
+<ol class="steps">
+<li><strong>Open PowerShell as an administrator on the primary AD FS server.</strong></li>
+<li><strong>Create the trust from GitHub's metadata.</strong> Use the same AD group you chose to scope provisioning:
+<pre><span class="label">PowerShell</span><code class="">Add-AdfsRelyingPartyTrust `
+  -Name &quot;GitHub EMU&quot; `
+  -MetadataUrl &quot;https://github.com/enterprises/ENTERPRISE/saml/metadata&quot; `
+  -AccessControlPolicyName &quot;Permit specific group&quot; `
+  -AccessControlPolicyParameters @{ GroupParameter = @(&quot;CORP\GitHub-Users&quot;) } `
+  -SignatureAlgorithm &quot;http://www.w3.org/2001/04/xmldsig-more#rsa-sha256&quot;</code></pre>
+<p>If the AD FS server can't reach the internet, create the trust manually (AD FS Management → Relying Party Trusts → Add) with these values:</p>
+<table>
+<tr><th>Setting</th><th>Value</th></tr>
+<tr><td>Relying party identifier</td><td><code>https://github.com/enterprises/ENTERPRISE</code></td></tr>
+<tr><td>SAML 2.0 SSO service URL (ACS)</td><td><code>https://github.com/enterprises/ENTERPRISE/saml/consume</code></td></tr>
+<tr><td>Secure hash algorithm</td><td>SHA-256</td></tr>
+</table></li>
+<li><strong>Save the claim rules</strong> for your username choice to <code>C:\temp\github-claims.txt</code>.
+<h3>Option A: <code>userPrincipalName</code> (default)</h3>
+<pre><span class="label">github-claims.txt</span><code class="">@RuleName = &quot;Get UPN from AD&quot;
+c:[Type == &quot;http://schemas.microsoft.com/ws/2008/06/identity/claims/windowsaccountname&quot;, Issuer == &quot;AD AUTHORITY&quot;]
+ =&gt; add(store = &quot;Active Directory&quot;,
+        types = (&quot;http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn&quot;),
+        query = &quot;;userPrincipalName;{0}&quot;, param = c.Value);
+
+@RuleName = &quot;UPN as persistent NameID&quot;
+c:[Type == &quot;http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn&quot;]
+ =&gt; issue(Type = &quot;http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier&quot;,
+          Issuer = c.Issuer, OriginalIssuer = c.OriginalIssuer, Value = c.Value,
+          ValueType = c.ValueType,
+          Properties[&quot;http://schemas.xmlsoap.org/ws/2005/05/identity/claimproperties/format&quot;]
+            = &quot;urn:oasis:names:tc:SAML:2.0:nameid-format:persistent&quot;);</code></pre>
+<h3>Option B: <code>sAMAccountName</code> + suffix</h3>
+<p>Use the same suffix you'll set as <code>mapping.user_name_suffix</code>:</p>
+<pre><span class="label">github-claims.txt</span><code class="">@RuleName = &quot;Get sAMAccountName&quot;
+c:[Type == &quot;http://schemas.microsoft.com/ws/2008/06/identity/claims/windowsaccountname&quot;, Issuer == &quot;AD AUTHORITY&quot;]
+ =&gt; add(store = &quot;Active Directory&quot;, types = (&quot;urn:corp:samaccountname&quot;),
+        query = &quot;;sAMAccountName;{0}&quot;, param = c.Value);
+
+@RuleName = &quot;sAMAccountName@suffix as persistent NameID&quot;
+c:[Type == &quot;urn:corp:samaccountname&quot;]
+ =&gt; issue(Type = &quot;http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier&quot;,
+          Value = c.Value + &quot;@corp.example.com&quot;,
+          Properties[&quot;http://schemas.xmlsoap.org/ws/2005/05/identity/claimproperties/format&quot;]
+            = &quot;urn:oasis:names:tc:SAML:2.0:nameid-format:persistent&quot;);</code></pre>
+</li>
+<li><strong>Apply the rules:</strong>
+<pre><span class="label">PowerShell</span><code class="">Set-AdfsRelyingPartyTrust -TargetName &quot;GitHub EMU&quot; -IssuanceTransformRulesFile C:\temp\github-claims.txt</code></pre></li>
+<li><strong>Collect the values GitHub needs:</strong>
+<pre><span class="label">PowerShell</span><code class=""># Sign-on URL is https://&lt;your AD FS host&gt;/adfs/ls/
+(Get-AdfsProperties).HostName
+# Issuer
+(Get-AdfsProperties).Identifier
+# Token-signing certificate (export as Base-64 .cer)
+Get-AdfsCertificate -CertificateType Token-Signing</code></pre></li>
+</ol>
+
+<div class="callout "><strong class="t">Don't use the transient format</strong><p>A transient NameID makes GitHub re-link the account on every sign-in. Always use <code>persistent</code>, as in the rules above.</p></div>
+
+<h2>Configure SAML in GitHub</h2>
+<ol class="steps">
+<li>As the setup user, go to <strong>Enterprise</strong> → <strong>Settings</strong> → <strong>Authentication security</strong> → <strong>Require SAML authentication</strong>.</li>
+<li>Fill in the form:
+<table>
+<tr><th>GitHub field</th><th>Value</th></tr>
+<tr><td>Sign on URL</td><td><code>https://adfs.corp.example.com/adfs/ls/</code></td></tr>
+<tr><td>Issuer</td><td>The <code>Identifier</code> value, for example <code>http://adfs.corp.example.com/adfs/services/trust</code></td></tr>
+<tr><td>Public certificate</td><td>The contents of the Base-64 token-signing certificate</td></tr>
+<tr><td>Signature / digest method</td><td>RSA-SHA256 / SHA256</td></tr>
+</table></li>
+<li>Select <strong>Test SAML configuration</strong>. Sign in with an AD account (the test validates the configuration even before users are provisioned). Then <strong>save</strong>.</li>
+<li><strong>Download and securely store the recovery codes</strong> when GitHub prompts you.</li>
+</ol>
+<p>For details, see <a href="https://docs.github.com/en/enterprise-cloud@latest/admin/managing-iam/configuring-authentication-for-enterprise-managed-users/configuring-saml-single-sign-on-for-enterprise-managed-users">Configuring SAML SSO for Enterprise Managed Users</a>.</p>
+
+<h2>Checklist</h2>
+<ul class="checklist"><li><input type="checkbox" id="adfs0"><label for="adfs0">The <code>GitHub EMU</code> relying-party trust exists and is limited to the scoping group.</label></li><li><input type="checkbox" id="adfs1"><label for="adfs1">The NameID claim rule matches the username option I chose.</label></li><li><input type="checkbox" id="adfs2"><label for="adfs2">The NameID format is <code>persistent</code>.</label></li><li><input type="checkbox" id="adfs3"><label for="adfs3">SAML is configured and tested in GitHub.</label></li><li><input type="checkbox" id="adfs4"><label for="adfs4">Recovery codes are stored safely.</label></li></ul>
+
+<div class="pager"><a href="github-setup.html"><small>Previous</small>2. Prepare GitHub</a><a href="install.html"><small>Next</small>4. Install the tool</a></div>
+<footer>Community project, not supported by GitHub. MIT licensed. <a href="https://github.com/beardofedu/emu-scim-ad-sync/issues">Report a problem with these docs</a>.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

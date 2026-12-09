@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8. Day-to-day operations · emu-scim-ad-sync</title>
+<meta name="description" content="Step-by-step guide to provisioning Active Directory users and groups into GitHub Enterprise Managed Users with emu-scim-ad-sync and AD FS.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Toggle navigation">☰</button>
+  <a class="brand" href="index.html">emu-scim-ad-sync <span>· AD → GitHub EMU via SCIM</span></a>
+  <span class="spacer"></span>
+  <a href="https://github.com/beardofedu/emu-scim-ad-sync">GitHub repository</a>
+</header>
+<div class="layout">
+<nav class="side" aria-label="Guide"><ol><li><a href="index.html">Overview</a></li><li class="label">Setup guide</li><li><a href="prerequisites.html">1. Prerequisites</a></li><li><a href="github-setup.html">2. Prepare GitHub</a></li><li><a href="adfs.html">3. Configure AD FS</a></li><li><a href="install.html">4. Install the tool</a></li><li><a href="configure.html">5. Write the config</a></li><li><a href="first-sync.html">6. Test and first sync</a></li><li><a href="scheduling.html">7. Schedule or run as a service</a></li><li><a href="operations.html" class="active" aria-current="page">8. Day-to-day operations</a></li><li class="label">Reference</li><li><a href="reference.html">Configuration reference</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ol></nav>
+<main>
+
+<h1>Step 8: Day-to-day operations</h1>
+<p class="lead">What happens when people join, change, or leave, and how to change the tool safely.</p>
+
+<h2>Lifecycle at a glance</h2>
+<table>
+<tr><th>Event in AD</th><th>Result on the next sync</th></tr>
+<tr><td>User added to the scoping group</td><td>The GitHub account is <strong>created</strong>. The user can sign in through AD FS.</td></tr>
+<tr><td>Name, display name, or email changed</td><td>The account is <strong>updated</strong>.</td></tr>
+<tr><td>Added to or removed from a role group</td><td>The role is <strong>updated</strong>.</td></tr>
+<tr><td>Account disabled</td><td>The account is <strong>suspended</strong>.</td></tr>
+<tr><td>Account re-enabled</td><td>The account is <strong>reactivated</strong>.</td></tr>
+<tr><td>Removed from the scoping group, or deleted from AD</td><td><strong>Suspended</strong> (or deleted, if <code>deprovision_mode: delete</code>).</td></tr>
+<tr><td>Added to or removed from a synced team group</td><td>Group membership is updated, and GitHub updates the connected team.</td></tr>
+</table>
+<p>The <code>externalId</code> (<code>objectGUID</code>) never changes, so renaming a user in AD updates their existing GitHub account instead of creating a new one. Changing the <em>username</em> also changes what AD FS must send. Because both read the same AD attribute, they stay in sync automatically.</p>
+
+<h2>Monitoring</h2>
+<ul>
+  <li><strong>Exit codes</strong>: alert on any non-zero code (see <a href="scheduling.html">Step 7</a>).</li>
+  <li><strong>Status file</strong>: set <code>sync.status_file</code>. After every run the tool writes:
+<pre><span class="label">status.json</span><code class="">{
+  &quot;time&quot;: &quot;2026-12-09T15:15:02+00:00&quot;,
+  &quot;ok&quot;: true,
+  &quot;counts&quot;: {&quot;user_create&quot;: 2, &quot;user_suspend&quot;: 1},
+  &quot;failures&quot;: []
+}</code></pre>
+  Alert if <code>ok</code> is false or <code>time</code> is older than two intervals.</li>
+  <li><strong>JSON logs</strong>: ship stderr to your log platform. Useful fields include <code>msg</code>, <code>action</code>, <code>user_name</code>, <code>status</code>, and <code>error</code>. Logs never contain tokens or passwords.</li>
+</ul>
+
+<h2 id="when-the-safety-guard-trips">When the safety guard trips</h2>
+<ol class="steps">
+<li>Nothing was changed. Run a dry run to see why:
+<pre><span class="label">bash</span><code class="">emu-scim-ad-sync -c $CFG --log-format text sync --dry-run --plan-json plan.json</code></pre></li>
+<li>If the plan is wrong (for example, a broken filter or a renamed group), fix the config or AD, then dry-run again.</li>
+<li>If the plan is intentional (for example, a planned mass offboarding), apply it once:
+<pre><span class="label">bash</span><code class="">emu-scim-ad-sync -c $CFG sync --allow-mass-deprovision</code></pre></li>
+</ol>
+
+<h2>Making changes safely</h2>
+<p>Before changing <code>user_filter</code>, <code>base_dn</code>, any <code>mapping</code> value, or role or group settings:</p>
+<ol>
+  <li>Pause the schedule or service.</li>
+  <li>Edit the config.</li>
+  <li>Run <code>sync --dry-run</code> and review every <code>suspend</code>, <code>delete</code>, and <code>update</code> line.</li>
+  <li>Apply manually, then resume the schedule.</li>
+</ol>
+<div class="callout danger"><strong class="t">Changing mapping.user_name after go-live</strong><p>Changing the username source changes every user's SCIM <code>userName</code>, and AD FS must change its NameID at the same moment. Plan this like a migration, test it in a non-production enterprise first, and expect handles to change.</p></div>
+
+<h2>Token rotation</h2>
+<ol>
+  <li>As the setup user, create a new classic PAT with <code>scim:enterprise</code>.</li>
+  <li>Update the secret store and environment.</li>
+  <li>Run <code>check</code> to confirm the new token works.</li>
+  <li>Delete the old token in GitHub.</li>
+</ol>
+
+<h2>Protecting special accounts</h2>
+<p>The setup user is never touched, because it isn't SCIM-provisioned. To make the tool ignore other accounts entirely, such as break-glass owners, list their usernames:</p>
+<pre><span class="label">config.yaml</span><code class="">sync:
+  protected_user_names:
+    - breakglass-owner@corp.example.com</code></pre>
+
+<h2>Upgrading</h2>
+<pre><span class="label">bash</span><code class="">cd /opt/emu-scim-ad-sync/src &amp;&amp; git pull
+../.venv/bin/pip install .
+../.venv/bin/emu-scim-ad-sync -c /etc/emu-scim-ad-sync/config.yaml sync --dry-run</code></pre>
+
+<div class="pager"><a href="scheduling.html"><small>Previous</small>7. Schedule or run as a service</a><a href="reference.html"><small>Next</small>Configuration reference</a></div>
+<footer>Community project, not supported by GitHub. MIT licensed. <a href="https://github.com/beardofedu/emu-scim-ad-sync/issues">Report a problem with these docs</a>.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

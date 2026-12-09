@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2. Prepare GitHub · emu-scim-ad-sync</title>
+<meta name="description" content="Step-by-step guide to provisioning Active Directory users and groups into GitHub Enterprise Managed Users with emu-scim-ad-sync and AD FS.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Toggle navigation">☰</button>
+  <a class="brand" href="index.html">emu-scim-ad-sync <span>· AD → GitHub EMU via SCIM</span></a>
+  <span class="spacer"></span>
+  <a href="https://github.com/beardofedu/emu-scim-ad-sync">GitHub repository</a>
+</header>
+<div class="layout">
+<nav class="side" aria-label="Guide"><ol><li><a href="index.html">Overview</a></li><li class="label">Setup guide</li><li><a href="prerequisites.html">1. Prerequisites</a></li><li><a href="github-setup.html" class="active" aria-current="page">2. Prepare GitHub</a></li><li><a href="adfs.html">3. Configure AD FS</a></li><li><a href="install.html">4. Install the tool</a></li><li><a href="configure.html">5. Write the config</a></li><li><a href="first-sync.html">6. Test and first sync</a></li><li><a href="scheduling.html">7. Schedule or run as a service</a></li><li><a href="operations.html">8. Day-to-day operations</a></li><li class="label">Reference</li><li><a href="reference.html">Configuration reference</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ol></nav>
+<main>
+
+<h1>Step 2: Prepare GitHub</h1>
+<p class="lead">Turn on open SCIM and create the token the tool uses. Do every step while <strong>signed in as the setup user</strong>.</p>
+
+<ol class="steps">
+<li><strong>Sign in as the setup user.</strong> Open a private browser window and sign in to <code>https://github.com</code> (or <code>https://SUBDOMAIN.ghe.com</code>) as <code>SHORTCODE_admin</code>.</li>
+<li><strong>Configure SAML first, if you haven't already.</strong> You need AD FS details for this, so finish <a href="adfs.html">Step 3</a> and come back. SAML can be configured before or after SCIM, but users can't sign in until both are done.</li>
+<li><strong>Enable open SCIM.</strong> Go to your profile picture → <strong>Enterprise</strong> → <strong>Settings</strong> → <strong>Authentication security</strong>. Under <strong>Open SCIM configuration</strong>, select <strong>Enable open SCIM configuration</strong> and save.</li>
+<li><strong>Create a personal access token (classic).</strong> Go to <strong>Settings</strong> → <strong>Developer settings</strong> → <strong>Personal access tokens</strong> → <strong>Tokens (classic)</strong> → <strong>Generate new token (classic)</strong>.
+  <ul>
+    <li><strong>Note:</strong> <code>emu-scim-ad-sync</code></li>
+    <li><strong>Expiration:</strong> follow your security policy. If the token expires, set a reminder to rotate it, because provisioning stops when it does.</li>
+    <li><strong>Scope:</strong> select only <code>scim:enterprise</code>.</li>
+  </ul>
+</li>
+<li><strong>Store the token in your secret store immediately.</strong> The tool reads it from the <code>GITHUB_SCIM_TOKEN</code> environment variable. You can change the variable name with <code>github.token_env</code>.</li>
+<li><strong>Verify the token</strong> from the host that will run the tool:
+<pre><span class="label">Linux / macOS</span><code class="">export GITHUB_SCIM_TOKEN=&#x27;ghp_xxx&#x27;
+curl -s -H &quot;Authorization: Bearer $GITHUB_SCIM_TOKEN&quot; \
+     -H &quot;Accept: application/scim+json&quot; \
+     &quot;https://api.github.com/scim/v2/enterprises/YOUR-ENTERPRISE/Users?count=1&quot;</code></pre>
+<pre><span class="label">Windows PowerShell</span><code class="">$env:GITHUB_SCIM_TOKEN = &#x27;ghp_xxx&#x27;
+Invoke-RestMethod -Headers @{ Authorization = &quot;Bearer $env:GITHUB_SCIM_TOKEN&quot;; Accept = &quot;application/scim+json&quot; } `
+  -Uri &quot;https://api.github.com/scim/v2/enterprises/YOUR-ENTERPRISE/Users?count=1&quot;</code></pre>
+<p>A JSON response with <code>totalResults</code> means the token works. A 401 or 403 response means the token isn't from the setup user, is missing <code>scim:enterprise</code>, or open SCIM isn't enabled.</p></li>
+</ol>
+
+<div class="callout danger"><strong class="t">Treat this token like a domain-admin password</strong><p>It can create enterprise owners and suspend every user. Don't paste it into tickets or chat, don't commit it, and restrict which hosts can use it.</p></div>
+
+<h3>GHE.com (data residency)</h3>
+<p>If your enterprise is on <code>SUBDOMAIN.ghe.com</code>, use <code>https://api.SUBDOMAIN.ghe.com</code> as the API base. Later you'll set <code>github.base_url</code> to that value.</p>
+
+<h2>Checklist</h2>
+<ul class="checklist"><li><input type="checkbox" id="gh0"><label for="gh0">Open SCIM configuration is enabled.</label></li><li><input type="checkbox" id="gh1"><label for="gh1">A classic PAT with only <code>scim:enterprise</code> exists for the setup user.</label></li><li><input type="checkbox" id="gh2"><label for="gh2">The token is stored in a secret store.</label></li><li><input type="checkbox" id="gh3"><label for="gh3">The test API call returned <code>totalResults</code>.</label></li></ul>
+
+<div class="pager"><a href="prerequisites.html"><small>Previous</small>1. Prerequisites</a><a href="adfs.html"><small>Next</small>3. Configure AD FS</a></div>
+<footer>Community project, not supported by GitHub. MIT licensed. <a href="https://github.com/beardofedu/emu-scim-ad-sync/issues">Report a problem with these docs</a>.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

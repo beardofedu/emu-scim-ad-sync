@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration reference · emu-scim-ad-sync</title>
+<meta name="description" content="Step-by-step guide to provisioning Active Directory users and groups into GitHub Enterprise Managed Users with emu-scim-ad-sync and AD FS.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Toggle navigation">☰</button>
+  <a class="brand" href="index.html">emu-scim-ad-sync <span>· AD → GitHub EMU via SCIM</span></a>
+  <span class="spacer"></span>
+  <a href="https://github.com/beardofedu/emu-scim-ad-sync">GitHub repository</a>
+</header>
+<div class="layout">
+<nav class="side" aria-label="Guide"><ol><li><a href="index.html">Overview</a></li><li class="label">Setup guide</li><li><a href="prerequisites.html">1. Prerequisites</a></li><li><a href="github-setup.html">2. Prepare GitHub</a></li><li><a href="adfs.html">3. Configure AD FS</a></li><li><a href="install.html">4. Install the tool</a></li><li><a href="configure.html">5. Write the config</a></li><li><a href="first-sync.html">6. Test and first sync</a></li><li><a href="scheduling.html">7. Schedule or run as a service</a></li><li><a href="operations.html">8. Day-to-day operations</a></li><li class="label">Reference</li><li><a href="reference.html" class="active" aria-current="page">Configuration reference</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ol></nav>
+<main>
+
+<h1>Configuration reference</h1>
+<p class="lead">Every setting in <code>config.yaml</code>. <a href="https://github.com/beardofedu/emu-scim-ad-sync/blob/main/config.example.yaml">config.example.yaml</a> is a complete, commented example.</p>
+<p>You can override any key with <code>EMU_SCIM__&lt;SECTION&gt;__&lt;KEY&gt;</code>. Booleans accept <code>true/false/1/0/yes/no</code>, and lists accept comma-separated values.</p>
+<h3 id="ldap"><code>ldap</code></h3><table><tr><th>Key</th><th>Default</th><th>Description</th></tr><tr><td><code>url</code></td><td><code>—</code></td><td><code>ldaps://host:636</code>. Plain <code>ldap://</code> requires <code>start_tls: true</code>.</td></tr><tr><td><code>bind_dn</code></td><td><code>—</code></td><td>Service account DN. Leave empty for an anonymous bind (rarely allowed).</td></tr><tr><td><code>bind_password_env</code></td><td><code>LDAP_BIND_PASSWORD</code></td><td>Name of the environment variable that holds the bind password.</td></tr><tr><td><code>base_dn</code></td><td><code>—</code></td><td>Search base for users.</td></tr><tr><td><code>user_filter</code></td><td><code>(&amp;(objectCategory=person)(objectClass=user))</code></td><td>Defines which users exist in GitHub.</td></tr><tr><td><code>ca_cert_file</code></td><td><code>null</code></td><td>PEM bundle for validating DC certificates.</td></tr><tr><td><code>validate_tls</code></td><td><code>true</code></td><td>Keep enabled.</td></tr><tr><td><code>start_tls</code></td><td><code>false</code></td><td>Use StartTLS on <code>ldap://</code>.</td></tr><tr><td><code>page_size</code></td><td><code>500</code></td><td>LDAP paged-search size.</td></tr><tr><td><code>timeout</code></td><td><code>30</code></td><td>Seconds.</td></tr></table><h3 id="mapping"><code>mapping</code></h3><table><tr><th>Key</th><th>Default</th><th>Description</th></tr><tr><td><code>user_name</code></td><td><code>userPrincipalName</code></td><td>AD attribute used as the SCIM <code>userName</code>. <strong>Must match the AD FS NameID.</strong></td></tr><tr><td><code>user_name_suffix</code></td><td><code>null</code></td><td>Appended when the value has no <code>@</code>.</td></tr><tr><td><code>lowercase_user_name</code></td><td><code>false</code></td><td>Lowercase the username.</td></tr><tr><td><code>external_id</code></td><td><code>objectGUID</code></td><td>Stable ID. <code>objectGUID</code> and <code>objectSid</code> are decoded; other attributes are used as-is.</td></tr><tr><td><code>given_name</code></td><td><code>givenName</code></td><td>Falls back to the display name.</td></tr><tr><td><code>family_name</code></td><td><code>sn</code></td><td>Falls back to the given name.</td></tr><tr><td><code>display_name</code></td><td><code>displayName</code></td><td>Falls back to "given family", then the username.</td></tr><tr><td><code>email</code></td><td><code>mail</code></td><td>Required. Users without it are skipped.</td></tr><tr><td><code>treat_disabled_as_inactive</code></td><td><code>true</code></td><td>Suspend AD-disabled accounts.</td></tr></table><h3 id="roles"><code>roles</code></h3><table><tr><th>Key</th><th>Default</th><th>Description</th></tr><tr><td><code>default</code></td><td><code>user</code></td><td>Role for users who aren't in any role group.</td></tr><tr><td><code>group_roles</code></td><td><code>[]</code></td><td>List of <code>{group_dn, role}</code>. The first match wins.</td></tr><tr><td><code>nested_membership</code></td><td><code>true</code></td><td>Count nested group members.</td></tr></table><h3 id="groups"><code>groups</code></h3><table><tr><th>Key</th><th>Default</th><th>Description</th></tr><tr><td><code>enabled</code></td><td><code>false</code></td><td>Turn on SCIM group sync.</td></tr><tr><td><code>base_dn</code></td><td><code>null (uses ldap.base_dn)</code></td><td>Where to find groups.</td></tr><tr><td><code>filter</code></td><td><code>(objectClass=group)</code></td><td>Which groups to sync.</td></tr><tr><td><code>display_name_attribute</code></td><td><code>cn</code></td><td>SCIM group name.</td></tr><tr><td><code>external_id</code></td><td><code>objectGUID</code></td><td>Stable group ID.</td></tr><tr><td><code>nested_membership</code></td><td><code>true</code></td><td>Include nested members.</td></tr><tr><td><code>delete_unmanaged</code></td><td><code>false</code></td><td>Delete SCIM groups that are no longer in AD scope.</td></tr></table><h3 id="github"><code>github</code></h3><table><tr><th>Key</th><th>Default</th><th>Description</th></tr><tr><td><code>enterprise</code></td><td><code>—</code></td><td>Enterprise slug.</td></tr><tr><td><code>base_url</code></td><td><code>https://api.github.com</code></td><td>Or <code>https://api.SUBDOMAIN.ghe.com</code>.</td></tr><tr><td><code>token_env</code></td><td><code>GITHUB_SCIM_TOKEN</code></td><td>Name of the environment variable that holds the PAT.</td></tr><tr><td><code>api_version</code></td><td><code>null</code></td><td>Optional <code>X-GitHub-Api-Version</code> header.</td></tr><tr><td><code>user_agent</code></td><td><code>emu-scim-ad-sync</code></td><td>User-Agent prefix.</td></tr><tr><td><code>timeout</code></td><td><code>30</code></td><td>HTTP timeout, in seconds.</td></tr><tr><td><code>max_retries</code></td><td><code>6</code></td><td>Retries for 429, 5xx, and secondary rate limits.</td></tr><tr><td><code>page_size</code></td><td><code>100</code></td><td>SCIM list page size.</td></tr><tr><td><code>max_user_provisions_per_hour</code></td><td><code>900</code></td><td>Limit on user creates and reactivations.</td></tr><tr><td><code>min_write_interval_seconds</code></td><td><code>0.25</code></td><td>Minimum gap between write requests.</td></tr></table><h3 id="sync"><code>sync</code></h3><table><tr><th>Key</th><th>Default</th><th>Description</th></tr><tr><td><code>deprovision_mode</code></td><td><code>suspend</code></td><td><code>suspend</code>, <code>delete</code>, or <code>none</code>.</td></tr><tr><td><code>protected_user_names</code></td><td><code>[]</code></td><td>Usernames the tool never touches.</td></tr><tr><td><code>max_deprovisions</code></td><td><code>25</code></td><td>Per-run limit.</td></tr><tr><td><code>max_deprovision_percent</code></td><td><code>10</code></td><td>Applies when there are at least 20 active SCIM users.</td></tr><tr><td><code>interval_seconds</code></td><td><code>3600</code></td><td>Interval for <code>serve</code>.</td></tr><tr><td><code>status_file</code></td><td><code>null</code></td><td>Path to write a JSON status file after each run.</td></tr></table><h3 id="logging"><code>logging</code></h3><table><tr><th>Key</th><th>Default</th><th>Description</th></tr><tr><td><code>level</code></td><td><code>INFO</code></td><td>DEBUG, INFO, WARNING, or ERROR.</td></tr><tr><td><code>format</code></td><td><code>json</code></td><td><code>json</code> or <code>text</code>.</td></tr></table>
+
+<h2>Command line</h2>
+<pre><span class="label">usage</span><code class="">emu-scim-ad-sync [-c CONFIG] [--log-level LEVEL] [--log-format json|text] COMMAND
+
+Commands:
+  check                         Validate config and test LDAP + SCIM connectivity
+  sync  [--dry-run] [--plan-json FILE] [--allow-mass-deprovision]
+                                Reconcile once and exit
+  serve [--dry-run] [--plan-json FILE] [--allow-mass-deprovision] [--interval SECONDS]
+                                Reconcile repeatedly until stopped (SIGINT/SIGTERM)
+
+-c defaults to $EMU_SCIM_CONFIG, then ./config.yaml</code></pre>
+
+<h2>How users are reconciled</h2>
+<table>
+<tr><th>AD</th><th>GitHub</th><th>Action</th></tr>
+<tr><td>In scope, enabled</td><td>Missing</td><td>Create (POST)</td></tr>
+<tr><td>In scope, enabled</td><td>Active, attributes differ</td><td>Update (PUT)</td></tr>
+<tr><td>In scope, enabled</td><td>Suspended</td><td>Reactivate (PUT <code>active: true</code>)</td></tr>
+<tr><td>In scope, disabled</td><td>Active</td><td>Suspend (PATCH <code>active: false</code>)</td></tr>
+<tr><td>In scope, disabled</td><td>Missing or suspended</td><td>Nothing</td></tr>
+<tr><td>Out of scope</td><td>Active</td><td>Suspend, or delete in <code>delete</code> mode</td></tr>
+<tr><td>Out of scope</td><td>Suspended</td><td>Nothing, or delete in <code>delete</code> mode</td></tr>
+</table>
+<p>Users are matched by <code>externalId</code> first, then by <code>userName</code> (case-insensitive). Users are always processed before groups.</p>
+
+<div class="pager"><a href="operations.html"><small>Previous</small>8. Day-to-day operations</a><a href="troubleshooting.html"><small>Next</small>Troubleshooting</a></div>
+<footer>Community project, not supported by GitHub. MIT licensed. <a href="https://github.com/beardofedu/emu-scim-ad-sync/issues">Report a problem with these docs</a>.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

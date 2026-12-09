@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6. Test and first sync · emu-scim-ad-sync</title>
+<meta name="description" content="Step-by-step guide to provisioning Active Directory users and groups into GitHub Enterprise Managed Users with emu-scim-ad-sync and AD FS.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Toggle navigation">☰</button>
+  <a class="brand" href="index.html">emu-scim-ad-sync <span>· AD → GitHub EMU via SCIM</span></a>
+  <span class="spacer"></span>
+  <a href="https://github.com/beardofedu/emu-scim-ad-sync">GitHub repository</a>
+</header>
+<div class="layout">
+<nav class="side" aria-label="Guide"><ol><li><a href="index.html">Overview</a></li><li class="label">Setup guide</li><li><a href="prerequisites.html">1. Prerequisites</a></li><li><a href="github-setup.html">2. Prepare GitHub</a></li><li><a href="adfs.html">3. Configure AD FS</a></li><li><a href="install.html">4. Install the tool</a></li><li><a href="configure.html">5. Write the config</a></li><li><a href="first-sync.html" class="active" aria-current="page">6. Test and first sync</a></li><li><a href="scheduling.html">7. Schedule or run as a service</a></li><li><a href="operations.html">8. Day-to-day operations</a></li><li class="label">Reference</li><li><a href="reference.html">Configuration reference</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ol></nav>
+<main>
+
+<h1>Step 6: Test and first sync</h1>
+<p class="lead">Check connectivity, review a dry-run plan, then apply. Start with a small pilot group.</p>
+
+<div class="callout ok"><strong class="t">Recommended: start with a pilot</strong><p>For the first runs, point <code>user_filter</code> at a small group, such as <code>GitHub-Pilot</code> with 5–10 people. Widen it to the full group once sign-in works end to end.</p></div>
+
+<ol class="steps">
+<li><strong>Load secrets into your shell.</strong>
+<pre><span class="label">Linux</span><code class="">sudo -u scim -H bash
+source /etc/emu-scim-ad-sync/env
+cd /opt/emu-scim-ad-sync
+CFG=/etc/emu-scim-ad-sync/config.yaml</code></pre>
+</li>
+<li><strong>Run the connectivity check.</strong>
+<pre><span class="label">bash</span><code class="">.venv/bin/emu-scim-ad-sync -c $CFG --log-format text check</code></pre>
+<p>Expected output:</p>
+<pre><span class="label">output</span><code class="">LDAP: OK (8 in-scope users)
+LDAP groups: OK (3 in-scope groups)
+GitHub SCIM: OK (0 provisioned users in enterprise my-enterprise)</code></pre>
+<p>If either line says <code>FAILED</code>, see <a href="troubleshooting.html">Troubleshooting</a>. If the user count is 0, your <code>user_filter</code> or <code>base_dn</code> is wrong.</p>
+</li>
+<li><strong>Do a dry run and save the plan.</strong>
+<pre><span class="label">bash</span><code class="">.venv/bin/emu-scim-ad-sync -c $CFG --log-format text sync --dry-run --plan-json plan.json</code></pre>
+<pre><span class="label">output</span><code class="">Plan: group_create=3, user_create=8
+  user  create     ana@corp.example.com
+  user  create     bo@corp.example.com
+  ...
+  group create     GH-Platform-Team (+5 members)</code></pre>
+<p>Review the plan carefully:</p>
+<ul>
+  <li>Do the usernames look exactly like what AD FS sends?</li>
+  <li>Are the right people in your <code>enterprise_owner</code> and <code>billing_manager</code> AD groups? Roles are applied from those groups.</li>
+  <li>Are there any unexpected <code>suspend</code> or <code>delete</code> lines?</li>
+</ul>
+</li>
+<li><strong>Apply.</strong>
+<pre><span class="label">bash</span><code class="">.venv/bin/emu-scim-ad-sync -c $CFG --log-format text sync
+echo &quot;exit code: $?&quot;</code></pre>
+<p>Exit code <code>0</code> means every change succeeded. Code <code>1</code> means at least one change failed; check the log lines that say <code>user change failed</code> or <code>group change failed</code>.</p>
+</li>
+<li><strong>Confirm in GitHub.</strong> Go to <strong>Enterprise</strong> → <strong>People</strong>. The pilot users should be listed.</li>
+<li><strong>Test sign-in.</strong> Ask a pilot user to open <code>https://github.com/enterprises/ENTERPRISE/sso</code> in a private window and sign in through AD FS. They should land in GitHub as <code>handle_SHORTCODE</code>.</li>
+<li><strong>Verify idempotency.</strong> Run <code>sync --dry-run</code> again. It should print <code>Plan: no changes</code>.</li>
+<li><strong>Widen the scope.</strong> Change <code>user_filter</code> to the full group, run a dry run, review it, then apply. Large first runs are paced at about 900 users per hour, so 5,000 users take about 5.5 hours. Let the run finish before you schedule anything.</li>
+</ol>
+
+<h2>Checklist</h2>
+<ul class="checklist"><li><input type="checkbox" id="first0"><label for="first0"><code>check</code> reports OK for LDAP and SCIM.</label></li><li><input type="checkbox" id="first1"><label for="first1">I reviewed the dry-run plan.</label></li><li><input type="checkbox" id="first2"><label for="first2">Pilot users exist in GitHub.</label></li><li><input type="checkbox" id="first3"><label for="first3">A pilot user signed in successfully through AD FS.</label></li><li><input type="checkbox" id="first4"><label for="first4">A second dry run shows no changes.</label></li><li><input type="checkbox" id="first5"><label for="first5">Full-scope provisioning is complete.</label></li></ul>
+
+<div class="pager"><a href="configure.html"><small>Previous</small>5. Write the config</a><a href="scheduling.html"><small>Next</small>7. Schedule or run as a service</a></div>
+<footer>Community project, not supported by GitHub. MIT licensed. <a href="https://github.com/beardofedu/emu-scim-ad-sync/issues">Report a problem with these docs</a>.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5. Write the config · emu-scim-ad-sync</title>
+<meta name="description" content="Step-by-step guide to provisioning Active Directory users and groups into GitHub Enterprise Managed Users with emu-scim-ad-sync and AD FS.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Toggle navigation">☰</button>
+  <a class="brand" href="index.html">emu-scim-ad-sync <span>· AD → GitHub EMU via SCIM</span></a>
+  <span class="spacer"></span>
+  <a href="https://github.com/beardofedu/emu-scim-ad-sync">GitHub repository</a>
+</header>
+<div class="layout">
+<nav class="side" aria-label="Guide"><ol><li><a href="index.html">Overview</a></li><li class="label">Setup guide</li><li><a href="prerequisites.html">1. Prerequisites</a></li><li><a href="github-setup.html">2. Prepare GitHub</a></li><li><a href="adfs.html">3. Configure AD FS</a></li><li><a href="install.html">4. Install the tool</a></li><li><a href="configure.html" class="active" aria-current="page">5. Write the config</a></li><li><a href="first-sync.html">6. Test and first sync</a></li><li><a href="scheduling.html">7. Schedule or run as a service</a></li><li><a href="operations.html">8. Day-to-day operations</a></li><li class="label">Reference</li><li><a href="reference.html">Configuration reference</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ol></nav>
+<main>
+
+<h1>Step 5: Write the config</h1>
+<p class="lead">Edit <code>config.yaml</code> to point at your directory and enterprise. Secrets never go in this file.</p>
+
+<h2>1. Provide the secrets as environment variables</h2>
+<pre><span class="label">Linux env file</span><code class=""># /etc/emu-scim-ad-sync/env   (chmod 600, owned by scim)
+export LDAP_BIND_PASSWORD=&#x27;...&#x27;
+export GITHUB_SCIM_TOKEN=&#x27;ghp_...&#x27;</code></pre>
+<pre><span class="label">Windows (per-user)</span><code class="">[Environment]::SetEnvironmentVariable(&quot;LDAP_BIND_PASSWORD&quot;, &quot;...&quot;, &quot;User&quot;)
+[Environment]::SetEnvironmentVariable(&quot;GITHUB_SCIM_TOKEN&quot;, &quot;ghp_...&quot;, &quot;User&quot;)
+# Run these as the account that will run the scheduled task.</code></pre>
+
+<h2>2. Connect to Active Directory</h2>
+<pre><span class="label">config.yaml</span><code class="">ldap:
+  url: ldaps://dc01.corp.example.com:636
+  bind_dn: CN=svc-github-scim,OU=Service Accounts,DC=corp,DC=example,DC=com
+  bind_password_env: LDAP_BIND_PASSWORD
+  base_dn: DC=corp,DC=example,DC=com
+  user_filter: &gt;-
+    (&amp;(objectCategory=person)(objectClass=user)
+    (memberOf:1.2.840.113556.1.4.1941:=CN=GitHub-Users,OU=Groups,DC=corp,DC=example,DC=com))
+  ca_cert_file: /etc/emu-scim-ad-sync/corp-ca.pem   # or null
+  validate_tls: true</code></pre>
+<ul>
+  <li><code>user_filter</code> <strong>defines who exists in GitHub</strong>. The <code>1.2.840.113556.1.4.1941</code> rule includes nested group members. Replace the group DN with your scoping group.</li>
+  <li>Plain <code>ldap://</code> is rejected unless you also set <code>start_tls: true</code>.</li>
+</ul>
+
+<h2>3. Map attributes</h2>
+<pre><span class="label">config.yaml</span><code class="">mapping:
+  user_name: userPrincipalName   # MUST match the AD FS NameID
+  user_name_suffix: null         # e.g. &quot;@corp.example.com&quot; with sAMAccountName
+  lowercase_user_name: false
+  external_id: objectGUID
+  given_name: givenName
+  family_name: sn
+  display_name: displayName
+  email: mail
+  treat_disabled_as_inactive: true</code></pre>
+<div class="callout warn"><strong class="t">Double-check against Step 3</strong><p>If you used Option B in AD FS, set <code>user_name: sAMAccountName</code> and <code>user_name_suffix</code> to the exact same suffix. If you set <code>lowercase_user_name: true</code>, make sure AD FS also sends lowercase values.</p></div>
+<p>Users without a username, <code>objectGUID</code>, or email are skipped and a warning is logged. If two AD accounts produce the same username, the second is skipped and an error is logged.</p>
+
+<h2>4. Map roles (optional)</h2>
+<pre><span class="label">config.yaml</span><code class="">roles:
+  default: user
+  nested_membership: true
+  group_roles:                    # first match wins
+    - group_dn: CN=GitHub-Enterprise-Owners,OU=Groups,DC=corp,DC=example,DC=com
+      role: enterprise_owner
+    - group_dn: CN=GitHub-Billing-Managers,OU=Groups,DC=corp,DC=example,DC=com
+      role: billing_manager
+    - group_dn: CN=GitHub-Guests,OU=Groups,DC=corp,DC=example,DC=com
+      role: guest_collaborator</code></pre>
+<p>Role groups only assign roles. Members must also match <code>user_filter</code> to be provisioned.</p>
+
+<h2>5. Sync groups for teams (optional)</h2>
+<pre><span class="label">config.yaml</span><code class="">groups:
+  enabled: true
+  base_dn: OU=GitHub Teams,OU=Groups,DC=corp,DC=example,DC=com
+  filter: (objectClass=group)
+  display_name_attribute: cn
+  external_id: objectGUID
+  nested_membership: true
+  delete_unmanaged: false</code></pre>
+<p>Keep <code>base_dn</code> narrow so you don't push every AD group to GitHub. Only enabled, in-scope users are added as members. After the first sync, connect each group to a team in GitHub: open the team → <strong>Settings</strong> → <strong>Identity Provider Groups</strong>.</p>
+
+<h2>6. Point at your enterprise</h2>
+<pre><span class="label">config.yaml</span><code class="">github:
+  enterprise: my-enterprise          # slug from https://github.com/enterprises/&lt;slug&gt;
+  base_url: https://api.github.com   # or https://api.SUBDOMAIN.ghe.com
+  token_env: GITHUB_SCIM_TOKEN
+  max_user_provisions_per_hour: 900</code></pre>
+
+<h2>7. Set safety and deprovisioning</h2>
+<pre><span class="label">config.yaml</span><code class="">sync:
+  deprovision_mode: suspend
+  protected_user_names: []          # e.g. break-glass accounts
+  max_deprovisions: 25
+  max_deprovision_percent: 10
+  interval_seconds: 3600            # service mode only
+  status_file: /var/lib/emu-scim-ad-sync/status.json
+
+logging:
+  level: INFO
+  format: json                      # or text for human-readable logs</code></pre>
+<p>If a run would suspend or delete more than <code>max_deprovisions</code> users, or more than <code>max_deprovision_percent</code> of active users (checked once there are at least 20), it makes <strong>no changes</strong> and exits with code 3. If AD returns zero users while GitHub has active users, the run also stops.</p>
+
+<h3>Overriding settings with environment variables</h3>
+<p>You can override any setting with <code>EMU_SCIM__SECTION__KEY</code> (double underscores):</p>
+<pre><span class="label">bash</span><code class="">export EMU_SCIM__GITHUB__ENTERPRISE=my-test-enterprise
+export EMU_SCIM__SYNC__DEPROVISION_MODE=none</code></pre>
+<p>Unknown keys in <code>config.yaml</code> are rejected, so typos fail fast. See the <a href="reference.html">configuration reference</a> for every setting.</p>
+
+<h2>Checklist</h2>
+<ul class="checklist"><li><input type="checkbox" id="cfg0"><label for="cfg0">Secrets are set as environment variables, not in the file.</label></li><li><input type="checkbox" id="cfg1"><label for="cfg1"><code>user_filter</code> targets my scoping group.</label></li><li><input type="checkbox" id="cfg2"><label for="cfg2"><code>mapping.user_name</code> produces exactly the AD FS NameID.</label></li><li><input type="checkbox" id="cfg3"><label for="cfg3">Role and group sections are set, or disabled on purpose.</label></li><li><input type="checkbox" id="cfg4"><label for="cfg4"><code>github.enterprise</code> and <code>base_url</code> are correct.</label></li><li><input type="checkbox" id="cfg5"><label for="cfg5">I've reviewed the safety limits.</label></li></ul>
+
+<div class="pager"><a href="install.html"><small>Previous</small>4. Install the tool</a><a href="first-sync.html"><small>Next</small>6. Test and first sync</a></div>
+<footer>Community project, not supported by GitHub. MIT licensed. <a href="https://github.com/beardofedu/emu-scim-ad-sync/issues">Report a problem with these docs</a>.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

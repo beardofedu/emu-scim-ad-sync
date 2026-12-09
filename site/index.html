@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>emu-scim-ad-sync</title>
+<meta name="description" content="Step-by-step guide to provisioning Active Directory users and groups into GitHub Enterprise Managed Users with emu-scim-ad-sync and AD FS.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" type="button" aria-label="Toggle navigation">☰</button>
+  <a class="brand" href="index.html">emu-scim-ad-sync <span>· AD → GitHub EMU via SCIM</span></a>
+  <span class="spacer"></span>
+  <a href="https://github.com/beardofedu/emu-scim-ad-sync">GitHub repository</a>
+</header>
+<div class="layout">
+<nav class="side" aria-label="Guide"><ol><li><a href="index.html" class="active" aria-current="page">Overview</a></li><li class="label">Setup guide</li><li><a href="prerequisites.html">1. Prerequisites</a></li><li><a href="github-setup.html">2. Prepare GitHub</a></li><li><a href="adfs.html">3. Configure AD FS</a></li><li><a href="install.html">4. Install the tool</a></li><li><a href="configure.html">5. Write the config</a></li><li><a href="first-sync.html">6. Test and first sync</a></li><li><a href="scheduling.html">7. Schedule or run as a service</a></li><li><a href="operations.html">8. Day-to-day operations</a></li><li class="label">Reference</li><li><a href="reference.html">Configuration reference</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ol></nav>
+<main>
+
+<h1>emu-scim-ad-sync</h1>
+<p class="lead">Provision Active Directory users and groups into GitHub Enterprise Managed Users (EMU) when AD FS is your SAML identity provider.</p>
+<div class="callout danger"><strong class="t">Community tool, not supported by GitHub</strong><p>This project is provided as-is under the MIT license, with no warranty. AD FS isn't a GitHub partner identity provider, so GitHub Support can help only with the GitHub side (for example, SCIM API behavior). It can't troubleshoot AD FS, Active Directory, or this tool. Test in a non-production enterprise first.</p></div>
+
+<h2>Why you need it</h2>
+<p>EMU requires every user to be <strong>provisioned through SCIM</strong> before they can sign in. AD FS only handles SAML authentication and has no provisioning API, so it can't create, update, or suspend GitHub accounts. This tool fills that gap.</p>
+<div class="diagram">
+  <div class="box">Active Directory<small>users &amp; groups</small></div>
+  <div class="arrow"><b>→</b>LDAPS (read-only)</div>
+  <div class="box">emu-scim-ad-sync<small>diff &amp; apply</small></div>
+  <div class="arrow"><b>→</b>SCIM REST API</div>
+  <div class="box">GitHub EMU<small>users, roles, groups</small></div>
+</div>
+<p>AD FS keeps handling sign-in. GitHub links a SAML sign-in to the provisioned account when <strong>the SAML <code>NameID</code> equals the SCIM <code>userName</code></strong>. Most setup problems come from these two values not matching, so this guide calls it out at every step.</p>
+
+<h2>What it does</h2>
+<ul>
+  <li><strong>Creates, updates, reactivates, and suspends</strong> GitHub users to match an AD scope you define, such as members of a <code>GitHub-Users</code> group.</li>
+  <li><strong>Assigns enterprise roles</strong> (<code>user</code>, <code>guest_collaborator</code>, <code>enterprise_owner</code>, <code>billing_manager</code>) from AD group membership.</li>
+  <li><strong>Syncs AD groups to SCIM groups</strong>, which you can connect to GitHub teams.</li>
+  <li><strong>Protects you from mistakes</strong> with dry runs, deprovisioning limits, and protected accounts.</li>
+  <li><strong>Respects GitHub's rate limits</strong>: user provisioning is paced to stay under ~1,000 per hour, and throttled requests are retried.</li>
+</ul>
+
+<h2>How to use this guide</h2>
+<p>Work through the eight setup steps in order. Each page ends with a checklist so you know you're ready for the next step. Plan for about half a day, plus time for your AD and AD FS administrators.</p>
+<div class="cards">
+  <a class="card" href="prerequisites.html"><h3>1. Prerequisites</h3><p>Accounts, access, and decisions to make before you start.</p></a>
+  <a class="card" href="github-setup.html"><h3>2. Prepare GitHub</h3><p>Enable open SCIM and create the setup user's token.</p></a>
+  <a class="card" href="adfs.html"><h3>3. Configure AD FS</h3><p>Relying-party trust and the NameID claim rule.</p></a>
+  <a class="card" href="install.html"><h3>4. Install the tool</h3><p>Python virtual environment or Docker.</p></a>
+  <a class="card" href="configure.html"><h3>5. Write the config</h3><p>Point the tool at AD and your enterprise.</p></a>
+  <a class="card" href="first-sync.html"><h3>6. Test and first sync</h3><p>Connectivity check, dry run, then apply.</p></a>
+  <a class="card" href="scheduling.html"><h3>7. Schedule it</h3><p>cron, Task Scheduler, containers, or service mode.</p></a>
+  <a class="card" href="operations.html"><h3>8. Operate it</h3><p>Monitoring, onboarding/offboarding, and changes.</p></a>
+</div>
+
+<div class="pager"><span></span><a href="prerequisites.html"><small>Next</small>1. Prerequisites</a></div>
+<footer>Community project, not supported by GitHub. MIT licensed. <a href="https://github.com/beardofedu/emu-scim-ad-sync/issues">Report a problem with these docs</a>.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>
