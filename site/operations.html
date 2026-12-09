@@ -107,15 +107,18 @@
 </ol>
 
 <h2>Protecting special accounts</h2>
-<p>The setup user is never touched, because it isn't SCIM-provisioned. To make the tool ignore other accounts entirely, such as break-glass owners, list their usernames:</p>
+<p>The setup user is never touched, because it isn't SCIM-provisioned. To exclude other user records from reconciliation, such as break-glass owners, list their usernames:</p>
 <div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-30">config.yaml</span></div><pre data-label="code-label-30"><code>sync:
   protected_user_names:
     - breakglass-owner@corp.example.com</code></pre></div>
+<p>Protection applies to user records only, not synced group memberships. A protected account outside AD scope can be removed from a synced SCIM group and lose access to its connected team. Review group changes in the dry-run plan and manage break-glass access accordingly.</p>
 
 <h2>Upgrading</h2>
+<p>Pause scheduled runs and stop any running service before upgrading, so it cannot overlap the validation run. For systemd, stop it with <code>sudo systemctl stop emu-scim-ad-sync</code>. Run the following commands as the service account with the secrets loaded as in <a href="first-sync.html">Step 6</a>.</p>
 <div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-31">bash</span></div><pre data-label="code-label-31"><code>cd /opt/emu-scim-ad-sync/src &amp;&amp; git pull
 ../.venv/bin/pip install .
 ../.venv/bin/emu-scim-ad-sync -c /etc/emu-scim-ad-sync/config.yaml sync --dry-run</code></pre></div>
+<p>Review the dry-run plan before resuming the schedule. Start the systemd service again with <code>sudo systemctl start emu-scim-ad-sync</code>; an already-running process does not load the newly installed code. For a container deployment, stop the old container, rebuild the image, and validate it with the Docker dry-run command in <a href="first-sync.html">Step 6</a> before recreating the service container or resuming scheduled runs with the updated image.</p>
 <nav class="site-pager" aria-label="Previous and next pages">
 <a class="site-pager-link" href="scheduling.html" rel="prev"><span class="site-pager-dir">Previous</span> 7. Schedule or run as a service</a>
 <a class="site-pager-link site-pager-next" href="reference.html" rel="next"><span class="site-pager-dir">Next</span> Configuration reference</a>
