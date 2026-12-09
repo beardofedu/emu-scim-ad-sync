@@ -50,8 +50,8 @@
 
 <h2 id="when-the-safety-guard-trips">When the safety guard trips</h2>
 <ol class="steps">
-<li>Nothing was changed. Run a dry run to see why:
-<pre><span class="label">bash</span><code class="">emu-scim-ad-sync -c $CFG --log-format text sync --dry-run --plan-json plan.json</code></pre></li>
+<li>Nothing was changed. To see the blocked plan, run a dry run that skips the guard. <code>--dry-run</code> still makes no changes:
+<pre><span class="label">bash</span><code class="">emu-scim-ad-sync -c $CFG --log-format text sync --dry-run --allow-mass-deprovision --plan-json plan.json</code></pre></li>
 <li>If the plan is wrong (for example, a broken filter or a renamed group), fix the config or AD, then dry-run again.</li>
 <li>If the plan is intentional (for example, a planned mass offboarding), apply it once:
 <pre><span class="label">bash</span><code class="">emu-scim-ad-sync -c $CFG sync --allow-mass-deprovision</code></pre></li>
@@ -72,6 +72,8 @@
   <li>As the setup user, create a new classic PAT with <code>scim:enterprise</code>.</li>
   <li>Update the secret store and environment.</li>
   <li>Run <code>check</code> to confirm the new token works.</li>
+  <li>If you use service mode, restart it so it picks up the new token: <code>sudo systemctl restart emu-scim-ad-sync</code>, or recreate the container. A running process keeps its old environment.</li>
+  <li>Confirm the next sync succeeds with the new token, using the logs or <code>status_file</code>.</li>
   <li>Delete the old token in GitHub.</li>
 </ol>
 

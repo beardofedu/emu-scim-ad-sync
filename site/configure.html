@@ -38,7 +38,7 @@ export GITHUB_SCIM_TOKEN=&#x27;ghp_...&#x27;</code></pre>
   user_filter: &gt;-
     (&amp;(objectCategory=person)(objectClass=user)
     (memberOf:1.2.840.113556.1.4.1941:=CN=GitHub-Users,OU=Groups,DC=corp,DC=example,DC=com))
-  ca_cert_file: /etc/emu-scim-ad-sync/corp-ca.pem   # or null
+  ca_cert_file: /etc/emu-scim-ad-sync/corp-ca.pem   # or null; use /config/corp-ca.pem in Docker/Kubernetes
   validate_tls: true</code></pre>
 <ul>
   <li><code>user_filter</code> <strong>defines who exists in GitHub</strong>. The <code>1.2.840.113556.1.4.1941</code> rule includes nested group members. Replace the group DN with your scoping group.</li>
@@ -102,6 +102,12 @@ export GITHUB_SCIM_TOKEN=&#x27;ghp_...&#x27;</code></pre>
 logging:
   level: INFO
   format: json                      # or text for human-readable logs</code></pre>
+<p>The tool doesn't create the folder for <code>status_file</code>, so create it first and make it writable by the account that runs the sync:</p>
+<ul>
+  <li><strong>Linux:</strong> <code>sudo install -d -o scim -g scim -m 750 /var/lib/emu-scim-ad-sync</code> (the systemd unit's <code>StateDirectory</code> also creates it).</li>
+  <li><strong>Windows:</strong> use a folder the service account can write to, such as <code>C:\emu-scim-ad-sync\status.json</code>.</li>
+  <li><strong>Containers:</strong> the image runs as UID 10001 and <code>/config</code> is mounted read-only. Mount a writable volume (for example <code>-v emu-scim-state:/state</code>) and set <code>status_file: /state/status.json</code>.</li>
+</ul>
 <p>If a run would suspend or delete more than <code>max_deprovisions</code> users, or more than <code>max_deprovision_percent</code> of active users (checked once there are at least 20), it makes <strong>no changes</strong> and exits with code 3. If AD returns zero users while GitHub has active users, the run also stops.</p>
 
 <h3>Overriding settings with environment variables</h3>

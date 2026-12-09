@@ -30,7 +30,8 @@
 
 <h2>Linux: cron</h2>
 <pre><span class="label">cron</span><code class=""># /etc/cron.d/emu-scim-ad-sync
-15 * * * * scim . /etc/emu-scim-ad-sync/env &amp;&amp; /opt/emu-scim-ad-sync/.venv/bin/emu-scim-ad-sync -c /etc/emu-scim-ad-sync/config.yaml sync &gt;&gt; /var/log/emu-scim-ad-sync.log 2&gt;&amp;1</code></pre>
+15 * * * * scim . /etc/emu-scim-ad-sync/env &amp;&amp; flock -n /tmp/emu-scim-ad-sync.lock /opt/emu-scim-ad-sync/.venv/bin/emu-scim-ad-sync -c /etc/emu-scim-ad-sync/config.yaml sync &gt;&gt; /var/log/emu-scim-ad-sync.log 2&gt;&amp;1</code></pre>
+<p><code>flock -n</code> skips a run if the previous one is still going, so two syncs never write to SCIM at the same time. A large first sync can take longer than an hour.</p>
 <pre><span class="label">bash</span><code class="">sudo touch /var/log/emu-scim-ad-sync.log &amp;&amp; sudo chown scim:scim /var/log/emu-scim-ad-sync.log</code></pre>
 
 <h2>Linux: systemd service mode</h2>
@@ -81,7 +82,7 @@ Get-ScheduledTaskInfo -TaskName &quot;emu-scim-ad-sync&quot; | Select LastRunTim
 </ol>
 
 <h2>Docker</h2>
-<pre><span class="label">bash</span><code class=""># one-shot (schedule this with your orchestrator)
+<pre><span class="label">bash</span><code class=""># one-shot (schedule this with your orchestrator; don't start a new run while one is still running)
 docker run --rm -v /etc/emu-scim-ad-sync:/config:ro \
   -e LDAP_BIND_PASSWORD -e GITHUB_SCIM_TOKEN emu-scim-ad-sync:0.1.0 sync
 
@@ -93,7 +94,9 @@ docker run -d --name emu-scim-ad-sync --restart unless-stopped \
 <h2>Kubernetes CronJob</h2>
 <pre><span class="label">bash</span><code class="">kubectl create secret generic emu-scim-ad-sync \
   --from-literal=LDAP_BIND_PASSWORD=&#x27;...&#x27; --from-literal=GITHUB_SCIM_TOKEN=&#x27;ghp_...&#x27;
-kubectl create configmap emu-scim-ad-sync --from-file=config.yaml</code></pre>
+kubectl create configmap emu-scim-ad-sync --from-file=config.yaml \
+  --from-file=corp-ca.pem   # only if you use an internal CA</code></pre>
+<p>Inside the container, everything from the config directory or ConfigMap appears under <code>/config</code>. If you use an internal CA, set <code>ldap.ca_cert_file: /config/corp-ca.pem</code> in the config file the container reads.</p>
 <pre><span class="label">cronjob.yaml</span><code class="">apiVersion: batch/v1
 kind: CronJob
 metadata:
