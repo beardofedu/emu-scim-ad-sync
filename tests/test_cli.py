@@ -44,7 +44,9 @@ def test_sync_dry_run_prints_plan_and_writes_json(monkeypatch, tmp_path, capsys)
 
 
 def test_sync_safety_exit_code(monkeypatch, tmp_path):
-    path, client, _, status = setup(monkeypatch, tmp_path, [ad_user(1)], [scim_user_for(ad_user(2))])
+    path, client, _, status = setup(
+        monkeypatch, tmp_path, [ad_user(1)], [scim_user_for(ad_user(2))]
+    )
     assert cli.main(["-c", path, "sync"]) == cli.EXIT_SAFETY
     assert client.calls == []
     assert json.loads(status.read_text())["ok"] is False

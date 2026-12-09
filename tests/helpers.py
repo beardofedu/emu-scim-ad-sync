@@ -29,7 +29,9 @@ def make_config(**overrides: Any) -> Config:
     return cfg
 
 
-def ad_user(n: int, name: Optional[str] = None, enabled: bool = True, role: str = "user") -> DirectoryUser:
+def ad_user(
+    n: int, name: Optional[str] = None, enabled: bool = True, role: str = "user"
+) -> DirectoryUser:
     name = name or f"user{n}@corp.example.com"
     return DirectoryUser(
         dn=f"cn=user{n},ou=people,{BASE_DN}".lower(),
@@ -80,7 +82,9 @@ class FakeDirectory:
 class FakeScim:
     """In-memory stand-in for ScimClient that records calls."""
 
-    def __init__(self, users: Optional[List[ScimUser]] = None, groups: Optional[List[ScimGroup]] = None):
+    def __init__(
+        self, users: Optional[List[ScimUser]] = None, groups: Optional[List[ScimGroup]] = None
+    ):
         self.users = {u.id: u for u in users or []}
         self.groups = {g.id: g for g in groups or []}
         self.calls: List[tuple] = []
@@ -107,7 +111,9 @@ class FakeScim:
         self.calls.append(("create_user", payload["userName"]))
         return u
 
-    def replace_user(self, user_id: str, payload: Dict[str, Any], reactivating: bool = False) -> None:
+    def replace_user(
+        self, user_id: str, payload: Dict[str, Any], reactivating: bool = False
+    ) -> None:
         self.calls.append(("replace_user", user_id, payload["active"], reactivating))
 
     def set_user_active(self, user_id: str, active: bool) -> None:
@@ -117,7 +123,11 @@ class FakeScim:
         self.calls.append(("delete_user", user_id))
 
     def create_group(self, payload: Dict[str, Any]) -> ScimGroup:
-        g = ScimGroup(id=self._id("g"), display_name=payload["displayName"], external_id=payload["externalId"])
+        g = ScimGroup(
+            id=self._id("g"),
+            display_name=payload["displayName"],
+            external_id=payload["externalId"],
+        )
         self.groups[g.id] = g
         self.calls.append(("create_group", payload["displayName"]))
         return g

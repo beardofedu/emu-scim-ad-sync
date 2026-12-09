@@ -6,6 +6,7 @@ Directory itself. AD FS continues to handle SAML authentication to GitHub.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import ssl
 import uuid
@@ -28,7 +29,7 @@ def escape_filter_value(value: str) -> str:
     out = []
     for ch in value:
         if ch in "\\*()\x00":
-            out.append("\\%02x" % ord(ch))
+            out.append(f"\\{ord(ch):02x}")
         else:
             out.append(ch)
     return "".join(out)
@@ -132,10 +133,8 @@ class LdapDirectory:
 
     def close(self) -> None:
         if self._conn is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self._conn.unbind()
-            except Exception:  # noqa: BLE001
-                pass
             self._conn = None
 
     def _search(

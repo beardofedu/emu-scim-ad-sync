@@ -47,12 +47,15 @@ class FakeConnection:
         self.extend = self
         self.standard = self
 
-    def paged_search(self, search_base, search_filter, search_scope, attributes, paged_size, generator):
+    def paged_search(
+        self, search_base, search_filter, search_scope, attributes, paged_size, generator
+    ):
         self.filters.append(search_filter)
         m = re.search(r"memberOf(?::[\d.]+:)?=(.*)\)\)$", search_filter)
         if m:
             group_dn = m.group(1).replace("\\28", "(").replace("\\29", ")")
-            wanted = {f"CN=User {n},OU=People,{BASE_DN}" for n in self.memberships.get(group_dn, [])}
+            members = self.memberships.get(group_dn, [])
+            wanted = {f"CN=User {n},OU=People,{BASE_DN}" for n in members}
             return iter([u for u in self.users if u["dn"] in wanted])
         if "objectClass=group" in search_filter:
             return iter(self.groups)

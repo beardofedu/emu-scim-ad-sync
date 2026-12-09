@@ -61,7 +61,11 @@ class Plan:
 
     @property
     def deprovisions(self) -> List[UserChange]:
-        return [c for c in self.users if c.kind in ("suspend", "delete") and c.reason == "out_of_scope"]
+        return [
+            c
+            for c in self.users
+            if c.kind in ("suspend", "delete") and c.reason == "out_of_scope"
+        ]
 
     def is_empty(self) -> bool:
         return not self.users and not self.groups
@@ -194,7 +198,9 @@ def plan_users(
             continue
         if mode == "none":
             if current.active:
-                plan.warnings.append(f"{current.user_name}: not in AD scope (deprovision_mode=none)")
+                plan.warnings.append(
+                    f"{current.user_name}: not in AD scope (deprovision_mode=none)"
+                )
             continue
         if mode == "delete":
             plan.users.append(
@@ -389,7 +395,10 @@ class Reconciler:
         except ScimError as exc:
             msg = f"user {c.kind} {c.user_name}: {exc}"
             result.failures.append(msg)
-            log.error("user change failed", extra={"action": c.kind, "user_name": c.user_name, "error": str(exc)})
+            log.error(
+                "user change failed",
+                extra={"action": c.kind, "user_name": c.user_name, "error": str(exc)},
+            )
 
     def _apply_group(
         self,

@@ -203,7 +203,9 @@ class ScimClient:
         self.provision_limiter.acquire()
         return ScimUser.from_resource(self.request("POST", "Users", json=payload) or {})
 
-    def replace_user(self, user_id: str, payload: Dict[str, Any], reactivating: bool = False) -> None:
+    def replace_user(
+        self, user_id: str, payload: Dict[str, Any], reactivating: bool = False
+    ) -> None:
         if reactivating:
             self.provision_limiter.acquire()
         self.request("PUT", f"Users/{user_id}", json=payload)
