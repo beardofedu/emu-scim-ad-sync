@@ -63,9 +63,11 @@ source .venv/bin/activate      # puts emu-scim-ad-sync on PATH for later pages
 CFG=/etc/emu-scim-ad-sync/config.yaml</code></pre></div>
 <p>On Windows, run PowerShell as the service account after setting its per-user secrets in Step 5:</p>
 <div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-42">PowerShell</span></div><pre data-label="code-label-42"><code>Set-Location C:\emu-scim-ad-sync
+$env:PATH = "C:\emu-scim-ad-sync\.venv\Scripts;$env:PATH"
 $env:LDAP_BIND_PASSWORD = [Environment]::GetEnvironmentVariable("LDAP_BIND_PASSWORD", "User")
 $env:GITHUB_SCIM_TOKEN = [Environment]::GetEnvironmentVariable("GITHUB_SCIM_TOKEN", "User")
 $CFG = "C:\emu-scim-ad-sync\config.yaml"</code></pre></div>
+<p>This adds the executable to <code>PATH</code> for the current PowerShell session, so the commands in later pages work there too.</p>
 <p>For Docker on Linux, load the same restricted env file into the host shell. The commands below pass these variables into the container; ensure the config and any CA file are in <code>/etc/emu-scim-ad-sync</code>. If <code>sync.status_file</code> is configured, set it to <code>/state/status.json</code> and add <code>-v emu-scim-state:/state</code> to each Docker run. Make the volume writable by container UID 10001; without a writable mount, status reporting will fail. See <a href="configure.html">Step 5</a> for the container status-file setting.</p>
 <div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-43">bash</span></div><pre data-label="code-label-43"><code>set -a
 . /etc/emu-scim-ad-sync/env
