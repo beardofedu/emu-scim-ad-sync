@@ -33,10 +33,10 @@ The first real run can create many users. The tool paces user provisioning to `g
 
 ```cron
 # /etc/cron.d/emu-scim-ad-sync: every hour at :15
-15 * * * * scim . /etc/emu-scim-ad-sync/env && /opt/emu-scim-ad-sync/.venv/bin/emu-scim-ad-sync -c /etc/emu-scim-ad-sync/config.yaml sync >> /var/log/emu-scim-ad-sync.log 2>&1
+15 * * * * scim set -a; . /etc/emu-scim-ad-sync/env && { set +a; flock -n /tmp/emu-scim-ad-sync.lock /opt/emu-scim-ad-sync/.venv/bin/emu-scim-ad-sync -c /etc/emu-scim-ad-sync/config.yaml sync >> /var/log/emu-scim-ad-sync.log 2>&1; }
 ```
 
-Make `/etc/emu-scim-ad-sync/env` readable only by the `scim` user (`chmod 600`). It contains the `export LDAP_BIND_PASSWORD=...` and `export GITHUB_SCIM_TOKEN=...` lines.
+Make `/etc/emu-scim-ad-sync/env` readable only by the `scim` user (`chmod 600`). It uses `KEY=value` lines such as `LDAP_BIND_PASSWORD=...` and `GITHUB_SCIM_TOKEN=...`, with `set -a` around the source command to export them.
 
 ## Windows Task Scheduler
 

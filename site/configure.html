@@ -52,8 +52,8 @@
 
 <h2>1. Provide the secrets as environment variables</h2>
 <div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-6">Linux env file</span></div><pre data-label="code-label-6"><code># /etc/emu-scim-ad-sync/env   (chmod 600, owned by scim)
-export LDAP_BIND_PASSWORD=&#x27;...&#x27;
-export GITHUB_SCIM_TOKEN=&#x27;ghp_...&#x27;</code></pre></div>
+LDAP_BIND_PASSWORD=&#x27;...&#x27;
+GITHUB_SCIM_TOKEN=&#x27;ghp_...&#x27;</code></pre></div>
 <div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-7">Windows (per-user)</span></div><pre data-label="code-label-7"><code>[Environment]::SetEnvironmentVariable(&quot;LDAP_BIND_PASSWORD&quot;, &quot;...&quot;, &quot;User&quot;)
 [Environment]::SetEnvironmentVariable(&quot;GITHUB_SCIM_TOKEN&quot;, &quot;ghp_...&quot;, &quot;User&quot;)
 # Run these as the account that will run the scheduled task.</code></pre></div>
@@ -137,7 +137,7 @@ logging:
   <li><strong>Windows:</strong> use a folder the service account can write to, such as <code>C:\emu-scim-ad-sync\status.json</code>.</li>
   <li><strong>Containers:</strong> the image runs as UID 10001 and <code>/config</code> is mounted read-only. Mount a writable volume (for example <code>-v emu-scim-state:/state</code>) and set <code>status_file: /state/status.json</code>.</li>
 </ul>
-<p>If a run would suspend or delete more than <code>max_deprovisions</code> users, or more than <code>max_deprovision_percent</code> of active users (checked once there are at least 20), it makes <strong>no changes</strong> and exits with code 3. If AD returns zero users while GitHub has active users, the run also stops.</p>
+<p>If a run would suspend or delete more than <code>max_deprovisions</code> users outside the AD scope, or more than <code>max_deprovision_percent</code> of active users (checked once there are at least 20), it makes <strong>no changes</strong> and exits with code 3. These limits do not count suspensions or deletions caused by accounts that remain in scope but are disabled in AD. If AD returns zero users while GitHub has active users, the run also stops. In particular, disabling 40 in-scope accounts can suspend all 40 even when the default limits are configured.</p>
 
 <h3>Overriding settings with environment variables</h3>
 <p>You can override any setting with <code>EMU_SCIM__SECTION__KEY</code> (double underscores):</p>

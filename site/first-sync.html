@@ -55,7 +55,9 @@
 <ol role="list" class="steps">
 <li><strong>Load secrets into your shell.</strong>
 <div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-15">Linux</span></div><pre data-label="code-label-15"><code>sudo -u scim -H bash
-source /etc/emu-scim-ad-sync/env
+set -a
+. /etc/emu-scim-ad-sync/env
+set +a
 cd /opt/emu-scim-ad-sync
 source .venv/bin/activate      # puts emu-scim-ad-sync on PATH for later pages
 CFG=/etc/emu-scim-ad-sync/config.yaml</code></pre></div>

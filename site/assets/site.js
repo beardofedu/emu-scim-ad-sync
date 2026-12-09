@@ -10,6 +10,8 @@
     btn.type = "button";
     btn.className = "btn btn-sm";
     btn.innerHTML = 'Copy<span class="sr-only"> ' + (label ? label.textContent : "") + " code</span>";
+    btn._copyOriginal = btn.innerHTML;
+    btn._copyTimer = null;
     btn.addEventListener("click", function () {
       navigator.clipboard.writeText(code.innerText).then(
         function () { announce(btn, "Copied", "Code copied to clipboard"); },
@@ -20,13 +22,16 @@
   });
 
   function announce(btn, visible, spoken) {
-    var original = btn.innerHTML;
+    if (btn._copyTimer) clearTimeout(btn._copyTimer);
     btn.firstChild.textContent = visible;
     if (status) {
       status.textContent = "";
       setTimeout(function () { status.textContent = spoken; }, 50);
     }
-    setTimeout(function () { btn.innerHTML = original; }, 2000);
+    btn._copyTimer = setTimeout(function () {
+      btn.innerHTML = btn._copyOriginal;
+      btn._copyTimer = null;
+    }, 2000);
   }
 
   // Make horizontally scrollable code blocks and tables reachable by keyboard.
