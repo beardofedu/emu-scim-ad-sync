@@ -1,41 +1,70 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-color-mode="auto" data-light-theme="light" data-dark-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>7. Schedule or run as a service · emu-scim-ad-sync</title>
 <meta name="description" content="Step-by-step guide to provisioning Active Directory users and groups into GitHub Enterprise Managed Users with emu-scim-ad-sync and AD FS.">
+<meta name="color-scheme" content="light dark">
+<script>(function(){var h=document.documentElement;h.classList.add('js');if(window.matchMedia&&matchMedia('(prefers-contrast: more)').matches){h.setAttribute('data-light-theme','light_high_contrast');h.setAttribute('data-dark-theme','dark_high_contrast');}})();</script>
+<link rel="stylesheet" href="assets/primer/radius.css">
+<link rel="stylesheet" href="assets/primer/primer.css">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<header class="top">
-  <button class="menu" type="button" aria-label="Toggle navigation">☰</button>
-  <a class="brand" href="index.html">emu-scim-ad-sync <span>· AD → GitHub EMU via SCIM</span></a>
-  <span class="spacer"></span>
-  <a href="https://github.com/beardofedu/emu-scim-ad-sync">GitHub repository</a>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="Header site-header">
+  <div class="Header-item site-menu-item">
+    <button type="button" class="Header-link site-menu-btn" aria-expanded="false" aria-controls="site-nav"><svg class="octicon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M1 2.75A.75.75 0 0 1 1.75 2h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 2.75Zm0 5A.75.75 0 0 1 1.75 7h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 7.75ZM1.75 12h12.5a.75.75 0 0 1 0 1.5H1.75a.75.75 0 0 1 0-1.5Z"></path></svg><span>Menu</span></button>
+  </div>
+  <div class="Header-item Header-item--full">
+    <a class="Header-link site-brand" href="index.html">emu-scim-ad-sync<span class="site-tagline"> · AD to GitHub EMU via SCIM</span></a>
+  </div>
+  <div class="Header-item mr-0">
+    <a class="Header-link site-repo" href="https://github.com/beardofedu/emu-scim-ad-sync"><svg class="octicon mr-2" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path></svg><span>GitHub repository</span></a>
+  </div>
 </header>
-<div class="layout">
-<nav class="side" aria-label="Guide"><ol><li><a href="index.html">Overview</a></li><li class="label">Setup guide</li><li><a href="prerequisites.html">1. Prerequisites</a></li><li><a href="github-setup.html">2. Prepare GitHub</a></li><li><a href="adfs.html">3. Configure AD FS</a></li><li><a href="install.html">4. Install the tool</a></li><li><a href="configure.html">5. Write the config</a></li><li><a href="first-sync.html">6. Test and first sync</a></li><li><a href="scheduling.html" class="active" aria-current="page">7. Schedule or run as a service</a></li><li><a href="operations.html">8. Day-to-day operations</a></li><li class="label">Reference</li><li><a href="reference.html">Configuration reference</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ol></nav>
-<main>
-
+<div class="site-layout">
+<nav id="site-nav" class="site-nav" aria-label="Guide">
+<ul role="list" class="SideNav">
+<li><a class="SideNav-item" href="index.html">Overview</a></li>
+</ul>
+<p id="nav-section-1" class="site-nav-heading">Setup guide</p>
+<ul role="list" class="SideNav" aria-labelledby="nav-section-1">
+<li><a class="SideNav-item" href="prerequisites.html">1. Prerequisites</a></li>
+<li><a class="SideNav-item" href="github-setup.html">2. Prepare GitHub</a></li>
+<li><a class="SideNav-item" href="adfs.html">3. Configure AD FS</a></li>
+<li><a class="SideNav-item" href="install.html">4. Install the tool</a></li>
+<li><a class="SideNav-item" href="configure.html">5. Write the config</a></li>
+<li><a class="SideNav-item" href="first-sync.html">6. Test and first sync</a></li>
+<li><a class="SideNav-item" href="scheduling.html" aria-current="page">7. Schedule or run as a service</a></li>
+<li><a class="SideNav-item" href="operations.html">8. Day-to-day operations</a></li>
+</ul>
+<p id="nav-section-2" class="site-nav-heading">Reference</p>
+<ul role="list" class="SideNav" aria-labelledby="nav-section-2">
+<li><a class="SideNav-item" href="reference.html">Configuration reference</a></li>
+<li><a class="SideNav-item" href="troubleshooting.html">Troubleshooting</a></li>
+</ul>
+</nav>
+<main id="main-content" class="site-main markdown-body" tabindex="-1">
 <h1>Step 7: Schedule it or run it as a service</h1>
 <p class="lead">Choose <strong>one</strong> way to keep GitHub in sync. Running two schedulers at once causes conflicting writes.</p>
 
-<table>
-<tr><th>Mode</th><th>Command</th><th>Best for</th></tr>
+<div class="table-wrap"><table>
+<tr><th scope="col">Mode</th><th scope="col">Command</th><th scope="col">Best for</th></tr>
 <tr><td>One-shot</td><td><code>sync</code></td><td>cron, Windows Task Scheduler, Kubernetes CronJob, CI schedulers</td></tr>
 <tr><td>Service</td><td><code>serve</code></td><td>systemd, a container with <code>--restart</code>, a Kubernetes Deployment</td></tr>
-</table>
+</table></div>
 <p>A good default is <strong>every hour</strong>. Syncing more often than every 15 minutes adds API load without much benefit.</p>
 
 <h2>Linux: cron</h2>
-<pre><span class="label">cron</span><code class=""># /etc/cron.d/emu-scim-ad-sync
-15 * * * * scim . /etc/emu-scim-ad-sync/env &amp;&amp; flock -n /tmp/emu-scim-ad-sync.lock /opt/emu-scim-ad-sync/.venv/bin/emu-scim-ad-sync -c /etc/emu-scim-ad-sync/config.yaml sync &gt;&gt; /var/log/emu-scim-ad-sync.log 2&gt;&amp;1</code></pre>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-33">cron</span></div><pre data-label="code-label-33"><code># /etc/cron.d/emu-scim-ad-sync
+15 * * * * scim . /etc/emu-scim-ad-sync/env &amp;&amp; flock -n /tmp/emu-scim-ad-sync.lock /opt/emu-scim-ad-sync/.venv/bin/emu-scim-ad-sync -c /etc/emu-scim-ad-sync/config.yaml sync &gt;&gt; /var/log/emu-scim-ad-sync.log 2&gt;&amp;1</code></pre></div>
 <p><code>flock -n</code> skips a run if the previous one is still going, so two syncs never write to SCIM at the same time. A large first sync can take longer than an hour.</p>
-<pre><span class="label">bash</span><code class="">sudo touch /var/log/emu-scim-ad-sync.log &amp;&amp; sudo chown scim:scim /var/log/emu-scim-ad-sync.log</code></pre>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-34">bash</span></div><pre data-label="code-label-34"><code>sudo touch /var/log/emu-scim-ad-sync.log &amp;&amp; sudo chown scim:scim /var/log/emu-scim-ad-sync.log</code></pre></div>
 
 <h2>Linux: systemd service mode</h2>
-<pre><span class="label">bash</span><code class="">sudo tee /etc/systemd/system/emu-scim-ad-sync.service &gt;/dev/null &lt;&lt;&#x27;EOF&#x27;
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-35">bash</span></div><pre data-label="code-label-35"><code>sudo tee /etc/systemd/system/emu-scim-ad-sync.service &gt;/dev/null &lt;&lt;&#x27;EOF&#x27;
 [Unit]
 Description=Sync Active Directory to GitHub EMU via SCIM
 After=network-online.target
@@ -60,44 +89,44 @@ WantedBy=multi-user.target
 EOF
 sudo systemctl daemon-reload
 sudo systemctl enable --now emu-scim-ad-sync
-journalctl -u emu-scim-ad-sync -f</code></pre>
+journalctl -u emu-scim-ad-sync -f</code></pre></div>
 <p>For systemd, the env file must use <code>KEY=value</code> lines without <code>export</code>. <code>StateDirectory</code> creates <code>/var/lib/emu-scim-ad-sync</code>, which you can use for <code>sync.status_file</code>.</p>
 
 <h2>Windows: Task Scheduler</h2>
-<ol class="steps">
+<ol role="list" class="steps">
 <li>Set the secret environment variables for the service account (see <a href="configure.html">Step 5</a>).</li>
 <li>Register the task as an administrator:
-<pre><span class="label">PowerShell</span><code class="">$exe  = &quot;C:\emu-scim-ad-sync\.venv\Scripts\emu-scim-ad-sync.exe&quot;
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-36">PowerShell</span></div><pre data-label="code-label-36"><code>$exe  = &quot;C:\emu-scim-ad-sync\.venv\Scripts\emu-scim-ad-sync.exe&quot;
 $args = &quot;-c C:\emu-scim-ad-sync\config.yaml sync&quot;
 $action  = New-ScheduledTaskAction -Execute $exe -Argument $args -WorkingDirectory &quot;C:\emu-scim-ad-sync&quot;
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Hours 1)
 $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 12)
 Register-ScheduledTask -TaskName &quot;emu-scim-ad-sync&quot; -Action $action -Trigger $trigger -Settings $settings `
-  -User &quot;CORP\svc-github-scim&quot; -Password (Read-Host &quot;Service account password&quot;) -RunLevel Limited</code></pre>
+  -User &quot;CORP\svc-github-scim&quot; -Password (Read-Host &quot;Service account password&quot;) -RunLevel Limited</code></pre></div>
 <p><code>-MultipleInstances IgnoreNew</code> stops runs from overlapping during a long first sync.</p></li>
 <li>Run it once and check the result:
-<pre><span class="label">PowerShell</span><code class="">Start-ScheduledTask -TaskName &quot;emu-scim-ad-sync&quot;
-Get-ScheduledTaskInfo -TaskName &quot;emu-scim-ad-sync&quot; | Select LastRunTime, LastTaskResult</code></pre>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-37">PowerShell</span></div><pre data-label="code-label-37"><code>Start-ScheduledTask -TaskName &quot;emu-scim-ad-sync&quot;
+Get-ScheduledTaskInfo -TaskName &quot;emu-scim-ad-sync&quot; | Select LastRunTime, LastTaskResult</code></pre></div>
 <p><code>LastTaskResult</code> is the tool's exit code (0 = success). To capture logs, wrap the command in a <code>.cmd</code> file that redirects output: <code>... sync &gt;&gt; C:\emu-scim-ad-sync\sync.log 2&gt;&amp;1</code>.</p></li>
 </ol>
 
 <h2>Docker</h2>
-<pre><span class="label">bash</span><code class=""># one-shot (schedule this with your orchestrator; don't start a new run while one is still running)
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-38">bash</span></div><pre data-label="code-label-38"><code># one-shot (schedule this with your orchestrator; don't start a new run while one is still running)
 docker run --rm -v /etc/emu-scim-ad-sync:/config:ro \
   -e LDAP_BIND_PASSWORD -e GITHUB_SCIM_TOKEN emu-scim-ad-sync:0.1.0 sync
 
 # service mode
 docker run -d --name emu-scim-ad-sync --restart unless-stopped \
   -v /etc/emu-scim-ad-sync:/config:ro \
-  -e LDAP_BIND_PASSWORD -e GITHUB_SCIM_TOKEN emu-scim-ad-sync:0.1.0 serve --interval 3600</code></pre>
+  -e LDAP_BIND_PASSWORD -e GITHUB_SCIM_TOKEN emu-scim-ad-sync:0.1.0 serve --interval 3600</code></pre></div>
 
 <h2>Kubernetes CronJob</h2>
-<pre><span class="label">bash</span><code class="">kubectl create secret generic emu-scim-ad-sync \
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-39">bash</span></div><pre data-label="code-label-39"><code>kubectl create secret generic emu-scim-ad-sync \
   --from-literal=LDAP_BIND_PASSWORD=&#x27;...&#x27; --from-literal=GITHUB_SCIM_TOKEN=&#x27;ghp_...&#x27;
 kubectl create configmap emu-scim-ad-sync --from-file=config.yaml \
-  --from-file=corp-ca.pem   # only if you use an internal CA</code></pre>
+  --from-file=corp-ca.pem   # only if you use an internal CA</code></pre></div>
 <p>Inside the container, everything from the config directory or ConfigMap appears under <code>/config</code>. If you use an internal CA, set <code>ldap.ca_cert_file: /config/corp-ca.pem</code> in the config file the container reads.</p>
-<pre><span class="label">cronjob.yaml</span><code class="">apiVersion: batch/v1
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-40">cronjob.yaml</span></div><pre data-label="code-label-40"><code>apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: emu-scim-ad-sync
@@ -120,24 +149,27 @@ spec:
                 - { name: config, mountPath: /config, readOnly: true }
           volumes:
             - name: config
-              configMap: { name: emu-scim-ad-sync }</code></pre>
+              configMap: { name: emu-scim-ad-sync }</code></pre></div>
 
 <h2>Exit codes</h2>
-<table>
-<tr><th>Code</th><th>Meaning</th><th>Alert?</th></tr>
+<div class="table-wrap"><table>
+<tr><th scope="col">Code</th><th scope="col">Meaning</th><th scope="col">Alert?</th></tr>
 <tr><td>0</td><td>Success</td><td>No</td></tr>
 <tr><td>1</td><td>One or more changes failed, or the run errored (for example, LDAP is unreachable)</td><td>Yes</td></tr>
 <tr><td>2</td><td>Configuration error</td><td>Yes</td></tr>
 <tr><td>3</td><td>Safety guard tripped. Nothing was changed.</td><td>Yes. A human must review.</td></tr>
-</table>
+</table></div>
 
 <h2>Checklist</h2>
-<ul class="checklist"><li><input type="checkbox" id="sched0"><label for="sched0">Exactly one scheduler or service is configured.</label></li><li><input type="checkbox" id="sched1"><label for="sched1">Runs can't overlap.</label></li><li><input type="checkbox" id="sched2"><label for="sched2">Logs are captured somewhere I can read them.</label></li><li><input type="checkbox" id="sched3"><label for="sched3">A non-zero exit code or a stale status file triggers an alert.</label></li></ul>
-
-<div class="pager"><a href="first-sync.html"><small>Previous</small>6. Test and first sync</a><a href="operations.html"><small>Next</small>8. Day-to-day operations</a></div>
-<footer>Community project, not supported by GitHub. MIT licensed. <a href="https://github.com/beardofedu/emu-scim-ad-sync/issues">Report a problem with these docs</a>.</footer>
+<ul role="list" class="checklist"><li><input type="checkbox" id="sched0"><label for="sched0">Exactly one scheduler or service is configured.</label></li><li><input type="checkbox" id="sched1"><label for="sched1">Runs can't overlap.</label></li><li><input type="checkbox" id="sched2"><label for="sched2">Logs are captured somewhere I can read them.</label></li><li><input type="checkbox" id="sched3"><label for="sched3">A non-zero exit code or a stale status file triggers an alert.</label></li></ul>
+<nav class="site-pager" aria-label="Previous and next pages">
+<a class="site-pager-link" href="first-sync.html" rel="prev"><span class="site-pager-dir">Previous</span> 6. Test and first sync</a>
+<a class="site-pager-link site-pager-next" href="operations.html" rel="next"><span class="site-pager-dir">Next</span> 8. Day-to-day operations</a>
+</nav>
 </main>
 </div>
+<footer class="site-footer"><p>Community project, not supported by GitHub. MIT licensed. <a href="https://github.com/beardofedu/emu-scim-ad-sync/issues">Report a problem with these docs</a>.</p></footer>
+<div id="copy-status" class="sr-only" role="status" aria-live="polite"></div>
 <script src="assets/site.js"></script>
 </body>
 </html>
