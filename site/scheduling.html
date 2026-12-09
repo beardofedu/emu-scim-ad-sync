@@ -95,7 +95,7 @@ journalctl -u emu-scim-ad-sync -f</code></pre></div>
 <h2>Windows: Task Scheduler</h2>
 <ol role="list" class="steps">
 <li>Set the secret environment variables for the service account (see <a href="configure.html">Step 5</a>).</li>
-<li>Register the task as an administrator:
+<li>Register the task as an administrator. The following PowerShell prompt displays the service-account password in plain text; do not use it where the terminal can be observed or recorded:
 <div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-36">PowerShell</span></div><pre data-label="code-label-36"><code>$exe  = &quot;C:\emu-scim-ad-sync\.venv\Scripts\emu-scim-ad-sync.exe&quot;
 $args = &quot;-c C:\emu-scim-ad-sync\config.yaml sync&quot;
 $action  = New-ScheduledTaskAction -Execute $exe -Argument $args -WorkingDirectory &quot;C:\emu-scim-ad-sync&quot;
@@ -106,8 +106,11 @@ Register-ScheduledTask -TaskName &quot;emu-scim-ad-sync&quot; -Action $action -T
 <p><code>-MultipleInstances IgnoreNew</code> stops runs from overlapping during a long first sync.</p></li>
 <li>Run it once and check the result:
 <div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-37">PowerShell</span></div><pre data-label="code-label-37"><code>Start-ScheduledTask -TaskName &quot;emu-scim-ad-sync&quot;
+</code></pre></div>
+<p><code>Start-ScheduledTask</code> is asynchronous. Wait for this run to start and finish, then check its state, last run time, and result:</p>
+<div class="code-block"><div class="code-block-header"><span class="code-block-label" id="code-label-50">PowerShell</span></div><pre data-label="code-label-50"><code>Get-ScheduledTask -TaskName &quot;emu-scim-ad-sync&quot; | Select State
 Get-ScheduledTaskInfo -TaskName &quot;emu-scim-ad-sync&quot; | Select LastRunTime, LastTaskResult</code></pre></div>
-<p><code>LastTaskResult</code> is the tool's exit code (0 = success). To capture logs, wrap the command in a <code>.cmd</code> file that redirects output: <code>... sync &gt;&gt; C:\emu-scim-ad-sync\sync.log 2&gt;&amp;1</code>.</p></li>
+<p>Verify that <code>LastRunTime</code> corresponds to the run you started before interpreting <code>LastTaskResult</code>. The result may be a Task Scheduler error rather than the tool's exit code. To capture logs, wrap the command in a <code>.cmd</code> file that redirects output: <code>... sync &gt;&gt; C:\emu-scim-ad-sync\sync.log 2&gt;&amp;1</code>.</p></li>
 </ol>
 
 <h2>Docker</h2>
