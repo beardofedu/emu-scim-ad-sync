@@ -7,6 +7,9 @@ emu-scim-ad-sync provisions **Active Directory** users and groups into **GitHub 
 > AD FS isn't one of GitHub's [partner identity providers](https://docs.github.com/en/enterprise-cloud@latest/admin/managing-iam/understanding-iam-for-enterprises/about-enterprise-managed-users). GitHub Support can help only with the GitHub side of a non-partner IdP setup, such as SCIM API behavior. It can't troubleshoot AD FS, Active Directory, or this tool.
 > Test everything in a non-production enterprise first. Hard-deleting SCIM users can't be undone.
 
+> [!TIP]
+> **New here?** Follow the step-by-step setup guide at **https://beardofedu.github.io/emu-scim-ad-sync/**.
+
 ## Why this tool exists
 
 AD FS is a SAML identity provider, so it handles authentication only. It has no provisioning or user-lifecycle API, which means it can't create, update, or suspend GitHub accounts. EMU requires every user to be provisioned through SCIM before they can sign in. This tool fills that gap:
