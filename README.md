@@ -44,7 +44,7 @@ AD FS keeps handling SAML sign-in. For a non-Entra IdP, GitHub links a SAML sign
   - Create a **personal access token (classic)** for the setup user with the **`scim:enterprise`** scope. GitHub recommends authenticating SCIM calls as the setup user, because other accounts are SCIM-managed and could lock you out.
   - Configure SAML SSO to AD FS (see [docs/adfs.md](docs/adfs.md)).
 - **Active Directory**: a low-privilege service account that can read users and groups over **LDAPS** (port 636) or LDAP with StartTLS.
-- **Runtime**: Python 3.9 or later, or Docker.
+- **Runtime**: Python 3.10 or later, or Docker.
 
 > [!IMPORTANT]
 > Make this tool the only writer to your enterprise's SCIM API. Don't also run a partner IdP app or another script against the same enterprise.
